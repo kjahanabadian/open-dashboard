@@ -20,6 +20,20 @@ public partial class WidgetBase : WpfUserControl, IWidget
             typeof(WidgetBase),
             new PropertyMetadata(null));
 
+    public static readonly DependencyProperty EditorVisibilityProperty =
+        DependencyProperty.Register(
+            nameof(EditorVisibility),
+            typeof(Visibility),
+            typeof(WidgetBase),
+            new PropertyMetadata(Visibility.Collapsed));
+
+    public static readonly DependencyProperty TitleVisibilityProperty =
+        DependencyProperty.Register(
+            nameof(TitleVisibility),
+            typeof(Visibility),
+            typeof(WidgetBase),
+            new PropertyMetadata(Visibility.Visible));
+
     public WidgetBase()
     {
         InitializeComponent();
@@ -40,6 +54,25 @@ public partial class WidgetBase : WpfUserControl, IWidget
         get => GetValue(WidgetContentProperty);
         set => SetValue(WidgetContentProperty, value);
     }
+
+    public string WidgetTypeId { get; set; } = "custom";
+
+    public Visibility EditorVisibility
+    {
+        get => (Visibility)GetValue(EditorVisibilityProperty);
+        set => SetValue(EditorVisibilityProperty, value);
+    }
+
+    public Visibility TitleVisibility
+    {
+        get => (Visibility)GetValue(TitleVisibilityProperty);
+        set => SetValue(TitleVisibilityProperty, value);
+    }
+
+    public event EventHandler? RemoveRequested;
+
+    private void RemoveWidget_Click(object sender, RoutedEventArgs e) =>
+        RemoveRequested?.Invoke(this, EventArgs.Empty);
 
     public new bool IsVisible
     {

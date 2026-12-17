@@ -20,6 +20,19 @@ public partial class WidgetHost : WpfUserControl
         Widgets.Add(widget);
     }
 
+    public void SetCustomizing(bool isCustomizing)
+    {
+        foreach (var widget in Widgets)
+        {
+            widget.EditorVisibility = isCustomizing
+                ? System.Windows.Visibility.Visible
+                : System.Windows.Visibility.Collapsed;
+            widget.TitleVisibility = isCustomizing
+                ? System.Windows.Visibility.Collapsed
+                : System.Windows.Visibility.Visible;
+        }
+    }
+
     public bool RemoveWidget(string widgetId)
     {
         var widget = Widgets.FirstOrDefault(item => item.Id == widgetId);

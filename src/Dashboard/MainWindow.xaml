@@ -31,6 +31,14 @@
         <StackPanel Orientation="Horizontal"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Top">
+            <Button Content="ویجت‌ها"
+                    Height="38"
+                    Padding="16,0"
+                    Margin="0,0,8,0"
+                    Background="#252B36"
+                    Foreground="White"
+                    BorderThickness="0"
+                    Click="OpenWidgetDesigner_Click"/>
             <Button Content="—" Width="38" Height="38"
                     Background="#252B36" Foreground="White" BorderThickness="0" FontSize="16"
                     Click="MinimizeButton_Click"/>
@@ -38,5 +46,84 @@
                     Background="#252B36" Foreground="White" BorderThickness="0" FontSize="18"
                     Click="HideButton_Click"/>
         </StackPanel>
+
+        <Border x:Name="WidgetDesigner"
+                Grid.RowSpan="2"
+                Width="390"
+                HorizontalAlignment="Right"
+                Padding="24"
+                Visibility="Collapsed"
+                Background="#151A23"
+                BorderBrush="#303849"
+                BorderThickness="1,0,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,24">
+                    <TextBlock Text="طراح ویجت‌ها"
+                               FontSize="24"
+                               FontWeight="SemiBold"
+                               DockPanel.Dock="Left"/>
+                    <Button Content="×"
+                            Width="38"
+                            Height="38"
+                            DockPanel.Dock="Right"
+                            Background="#252B36"
+                            Foreground="White"
+                            BorderThickness="0"
+                            Click="CloseWidgetDesigner_Click"/>
+                </DockPanel>
+
+                <StackPanel Grid.Row="1">
+                    <TextBlock Text="نوع ویجت"
+                               Foreground="#AAB2C0"
+                               Margin="0,0,0,8"/>
+                    <ComboBox x:Name="WidgetTypeSelector"
+                              Height="38"
+                              SelectedIndex="0">
+                        <ComboBoxItem Content="مانیتور عملکرد"/>
+                        <ComboBoxItem Content="ساعت و تاریخ"/>
+                        <ComboBoxItem Content="یادداشت سریع"/>
+                    </ComboBox>
+
+                    <TextBlock Text="نام ویجت"
+                               Foreground="#AAB2C0"
+                               Margin="0,16,0,8"/>
+                    <TextBox x:Name="WidgetTitleInput"
+                             Height="38"
+                             Padding="10,8"
+                             Text="ویجت جدید"/>
+
+                    <Button Content="+ ساخت ویجت"
+                            Height="42"
+                            Margin="0,16,0,0"
+                            Background="#5B8DEF"
+                            Foreground="White"
+                            FontWeight="SemiBold"
+                            BorderThickness="0"
+                            Click="CreateWidget_Click"/>
+                </StackPanel>
+
+                <TextBlock Grid.Row="2"
+                           Margin="0,24,0,0"
+                           TextWrapping="Wrap"
+                           Foreground="#AAB2C0"
+                           Text="حالت طراحی را فعال کن تا نام و حذف هر ویجت در خود ویجت قابل‌ویرایش باشد."/>
+
+                <Button Grid.Row="3"
+                        Content="ذخیره و تمام"
+                        Height="42"
+                        Background="#2E7D62"
+                        Foreground="White"
+                        FontWeight="SemiBold"
+                        BorderThickness="0"
+                        Click="SaveAndCloseWidgetDesigner_Click"/>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

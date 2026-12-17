@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              MinWidth="220"
              MinHeight="150">
-    <Border Margin="10"
+    <Border x:Name="CardBorder"
+            Margin="10"
             Padding="20"
             CornerRadius="20"
             Background="#1A202B"
@@ -14,10 +15,33 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <TextBlock Text="{Binding Title}"
-                       FontSize="18"
-                       FontWeight="SemiBold"
-                       Foreground="#F3F4F6"/>
+            <DockPanel>
+                <TextBlock Text="{Binding Title}"
+                           FontSize="18"
+                           FontWeight="SemiBold"
+                           Foreground="#F3F4F6"
+                           Visibility="{Binding TitleVisibility}"
+                           DockPanel.Dock="Left"/>
+                <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
+                         Visibility="{Binding EditorVisibility}"
+                         MinWidth="140"
+                         Margin="0,0,10,0"
+                         Padding="8,5"
+                         FontSize="15"
+                         DockPanel.Dock="Left"/>
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            DockPanel.Dock="Right"
+                            Visibility="{Binding EditorVisibility}">
+                    <Button Content="حذف"
+                            Click="RemoveWidget_Click"
+                            Margin="4,0"
+                            Padding="10,5"
+                            Background="#5A2630"
+                            Foreground="White"
+                            BorderThickness="0"/>
+                </StackPanel>
+            </DockPanel>
             <ContentPresenter Grid.Row="1"
                               Margin="0,16,0,0"
                               Content="{Binding WidgetContent}"/>

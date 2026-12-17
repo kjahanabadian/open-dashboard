@@ -6,6 +6,7 @@ using System.Windows.Interop;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using System.Text.Json;
 
 namespace Dashboard;
 
@@ -21,11 +22,17 @@ public partial class MainWindow : Window
     private TextBlock? _cpuValue;
     private TextBlock? _ramValue;
     private TextBlock? _diskValue;
+    private TextBlock? _clockValue;
+    private readonly string _widgetConfigPath =
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "PersonalDashboard",
+            "widgets.json");
 
     public MainWindow()
     {
         InitializeComponent();
-        AddPerformanceWidget();
+        LoadWidgetConfig();
         _performanceTimer.Tick += (_, _) => UpdatePerformance();
         _performanceTimer.Start();
         UpdatePerformance();
@@ -56,7 +63,8 @@ public partial class MainWindow : Window
         DashboardWidgetHost.AddWidget(new WidgetBase
         {
             Title = "عملکرد سیستم",
-            WidgetContent = content
+            WidgetContent = content,
+            WidgetTypeId = "performance"
         });
     }
 
@@ -91,6 +99,9 @@ public partial class MainWindow : Window
 
     private void UpdatePerformance()
     {
+        if (_clockValue is not null)
+            _clockValue.Text = DateTime.Now.ToString("HH:mm:ss");
+
         try
         {
             var cpu = _cpuCounter.NextValue();
@@ -219,4 +230,169 @@ public partial class MainWindow : Window
         status = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
         return GlobalMemoryStatusEx(ref status);
     }
+
+    private void OpenWidgetDesigner_Click(object sender, RoutedEventArgs e)
+    {
+        WidgetDesigner.Visibility = Visibility.Visible;
+        DashboardWidgetHost.SetCustomizing(true);
+    }
+
+    private void CloseWidgetDesigner_Click(object sender, RoutedEventArgs e)
+    {
+        WidgetDesigner.Visibility = Visibility.Collapsed;
+        DashboardWidgetHost.SetCustomizing(false);
+    }
+
+    private void SaveAndCloseWidgetDesigner_Click(object sender, RoutedEventArgs e)
+    {
+        var items = DashboardWidgetHost.Widgets
+            .Select(widget => new WidgetConfig(widget.WidgetTypeId, widget.Title))
+            .ToList();
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(_widgetConfigPath)!);
+            File.WriteAllText(
+                _widgetConfigPath,
+                JsonSerializer.Serialize(items));
+        }
+        catch
+        {
+            // Configuration persistence is best-effort.
+        }
+
+        CloseWidgetDesigner_Click(sender, e);
+    }
+
+    private void CreateWidget_Click(object sender, RoutedEventArgs e)
+    {
+        var title = string.IsNullOrWhiteSpace(WidgetTitleInput.Text)
+            ? "ویجت جدید"
+            : WidgetTitleInput.Text.Trim();
+        var selected = WidgetTypeSelector.SelectedIndex;
+
+        WidgetBase widget = selected switch
+        {
+            1 => CreateClockWidget(title),
+            2 => CreateNoteWidget(title),
+            _ => CreatePerformanceWidget(title)
+        };
+
+        DashboardWidgetHost.AddWidget(widget);
+        WireWidgetRemoval(widget);
+        DashboardWidgetHost.SetCustomizing(true);
+    }
+
+    private void LoadWidgetConfig()
+    {
+        if (File.Exists(_widgetConfigPath))
+        {
+            try
+            {
+                var items = JsonSerializer.Deserialize<List<WidgetConfig>>(
+                    File.ReadAllText(_widgetConfigPath));
+                if (items is { Count: > 0 })
+                {
+                    foreach (var item in items)
+                    {
+                        WidgetBase widget = item.Type switch
+                        {
+                            "clock" => CreateClockWidget(item.Title),
+                            "note" => CreateNoteWidget(item.Title),
+                            "performance" => CreatePerformanceWidget(item.Title),
+                            _ => CreateNoteWidget(item.Title)
+                        };
+                        DashboardWidgetHost.AddWidget(widget);
+                        WireWidgetRemoval(widget);
+                    }
+                    return;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        var performance = CreatePerformanceWidget("عملکرد سیستم");
+        DashboardWidgetHost.AddWidget(performance);
+        WireWidgetRemoval(performance);
+    }
+
+    private WidgetBase CreatePerformanceWidget(string title)
+    {
+        _cpuValue = PerformanceValue("--");
+        _ramValue = PerformanceValue("--");
+        _diskValue = PerformanceValue("--");
+
+        var content = new Grid();
+        content.ColumnDefinitions.Add(new ColumnDefinition());
+        content.ColumnDefinitions.Add(new ColumnDefinition());
+        content.ColumnDefinitions.Add(new ColumnDefinition());
+        content.Children.Add(PerformanceMetric("CPU", _cpuValue, 0));
+        content.Children.Add(PerformanceMetric("RAM", _ramValue, 1));
+        content.Children.Add(PerformanceMetric("دیسک", _diskValue, 2));
+
+        return new WidgetBase
+        {
+            Title = title,
+            WidgetContent = content,
+            WidgetTypeId = "performance"
+        };
+    }
+
+    private WidgetBase CreateClockWidget(string title)
+    {
+        _clockValue = new TextBlock
+        {
+            Text = DateTime.Now.ToString("HH:mm:ss"),
+            FontSize = 32,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = System.Windows.Media.Brushes.White
+        };
+
+        var content = new StackPanel();
+        content.Children.Add(_clockValue);
+        content.Children.Add(new TextBlock
+        {
+            Text = DateTime.Now.ToString("dddd، d MMMM yyyy"),
+            Margin = new Thickness(0, 8, 0, 0),
+            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(170, 178, 192))
+        });
+
+        return new WidgetBase
+        {
+            Title = title,
+            WidgetContent = content,
+            WidgetTypeId = "clock"
+        };
+    }
+
+    private static WidgetBase CreateNoteWidget(string title) =>
+        new()
+        {
+            Title = title,
+            WidgetContent = new System.Windows.Controls.TextBox
+            {
+                Text = "",
+                AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap,
+                MinHeight = 90,
+                Padding = new Thickness(10),
+                Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(37, 43, 54)),
+                Foreground = System.Windows.Media.Brushes.White,
+                BorderThickness = new Thickness(0)
+            },
+            WidgetTypeId = "note"
+        };
+
+    private void WireWidgetRemoval(WidgetBase widget)
+    {
+        widget.RemoveRequested += (_, _) =>
+        {
+            DashboardWidgetHost.RemoveWidget(widget.Id);
+            UpdatePerformance();
+        };
+    }
+
+    private sealed record WidgetConfig(string Type, string Title);
 }
