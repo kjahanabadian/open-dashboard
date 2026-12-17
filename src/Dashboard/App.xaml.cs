@@ -46,6 +46,8 @@ public partial class App : System.Windows.Application
         };
 
         window.Show();
+        window.EnterFullscreen();
+        window.Activate();
         RegisterStartupShortcut();
     }
 
@@ -61,7 +63,8 @@ public partial class App : System.Windows.Application
 
     private void ToggleDashboard()
     {
-        if (MainWindow?.IsVisible == true) MainWindow.Hide();
+        if (MainWindow?.IsVisible == true && MainWindow.WindowState != WindowState.Minimized)
+            MainWindow.Hide();
         else ShowDashboard();
     }
 
@@ -86,6 +89,8 @@ public partial class App : System.Windows.Application
     private void ShowDashboard()
     {
         if (MainWindow is null) return;
+        if (MainWindow is MainWindow dashboard)
+            dashboard.EnterFullscreen();
         MainWindow.Show();
         MainWindow.Activate();
     }
