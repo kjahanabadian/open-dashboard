@@ -1,6 +1,8 @@
 using System.Configuration;
 using System.Data;
 using System.Windows;
+using System.IO;
+using Microsoft.Win32;
 
 namespace Dashboard;
 
@@ -17,10 +19,18 @@ public partial class App : System.Windows.Application
 
         var window = new MainWindow();
         MainWindow = window;
+        window.Closing += (_, args) =>
+        {
+            if (!isExiting)
+            {
+                args.Cancel = true;
+                window.Hide();
+            }
+        };
 
         var menu = new System.Windows.Forms.ContextMenuStrip();
         menu.Items.Add("نمایش داشبورد", null, (_, _) => ShowDashboard());
-        menu.Items.Add("خروج", null, (_, _) => Shutdown());
+        menu.Items.Add("خروج", null, (_, _) => { isExiting = true; Shutdown(); });
 
         trayIcon = new System.Windows.Forms.NotifyIcon
         {
@@ -36,6 +46,7 @@ public partial class App : System.Windows.Application
         };
 
         window.Show();
+        RegisterStartupShortcut();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -54,6 +65,24 @@ public partial class App : System.Windows.Application
         else ShowDashboard();
     }
 
+    private bool isExiting;
+
+    private void RegisterStartupShortcut()
+    {
+        try
+        {
+            var executable = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(executable)) return;
+            using var runKey = Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Run", writable: true);
+            runKey?.SetValue("PersonalDashboard", $"\"{executable}\"");
+        }
+        catch
+        {
+            // Startup registration is best-effort; the dashboard remains usable from its executable.
+        }
+    }
+
     private void ShowDashboard()
     {
         if (MainWindow is null) return;
@@ -61,5 +90,6 @@ public partial class App : System.Windows.Application
         MainWindow.Activate();
     }
 }
+
 
 
