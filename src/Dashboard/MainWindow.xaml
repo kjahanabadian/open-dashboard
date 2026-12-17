@@ -47,6 +47,14 @@
                     Foreground="White"
                     BorderThickness="0"
                     Click="OpenNotificationCenter_Click"/>
+            <Button Content="تنظیمات"
+                    Height="38"
+                    Padding="16,0"
+                    Margin="0,0,8,0"
+                    Background="#252B36"
+                    Foreground="White"
+                    BorderThickness="0"
+                    Click="OpenSettings_Click"/>
             <Button Content="—" Width="38" Height="38"
                     Background="#252B36" Foreground="White" BorderThickness="0" FontSize="16"
                     Click="MinimizeButton_Click"/>
@@ -175,6 +183,66 @@
                               VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="NotificationList"/>
                 </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <Border x:Name="SettingsPanel"
+                Grid.RowSpan="2"
+                Width="390"
+                HorizontalAlignment="Right"
+                Padding="24"
+                Visibility="Collapsed"
+                Background="#151A23"
+                BorderBrush="#303849"
+                BorderThickness="1,0,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,20">
+                    <TextBlock Text="تنظیمات"
+                               FontSize="24"
+                               FontWeight="SemiBold"
+                               DockPanel.Dock="Left"/>
+                    <Button Content="×"
+                            Width="38"
+                            Height="38"
+                            DockPanel.Dock="Right"
+                            Background="#252B36"
+                            Foreground="White"
+                            BorderThickness="0"
+                            Click="CloseSettings_Click"/>
+                </DockPanel>
+
+                <TextBlock Grid.Row="1"
+                           Text="نمایش ویجت‌ها"
+                           Foreground="#AAB2C0"
+                           Margin="0,0,0,12"/>
+
+                <ScrollViewer Grid.Row="2"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="WidgetSettingsList"/>
+                </ScrollViewer>
+
+                <TextBlock x:Name="SettingsStatus"
+                           Grid.Row="3"
+                           Margin="0,12,0,12"
+                           TextWrapping="Wrap"
+                           Foreground="#AAB2C0"/>
+
+                <Button Grid.Row="4"
+                        Content="ذخیرهٔ تنظیمات"
+                        Height="42"
+                        Background="#2E7D62"
+                        Foreground="White"
+                        FontWeight="SemiBold"
+                        BorderThickness="0"
+                        Click="SaveSettings_Click"/>
             </Grid>
         </Border>
     </Grid>

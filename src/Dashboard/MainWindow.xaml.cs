@@ -31,6 +31,7 @@ public partial class MainWindow : Window
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "PersonalDashboard",
             "widgets.json");
+    private string? _widgetConfigLoadError;
 
     public MainWindow()
     {
@@ -333,23 +334,8 @@ public partial class MainWindow : Window
 
     private void SaveAndCloseWidgetDesigner_Click(object sender, RoutedEventArgs e)
     {
-        var items = DashboardWidgetHost.Widgets
-            .Select(widget => new WidgetConfig(widget.WidgetTypeId, widget.Title))
-            .ToList();
-
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(_widgetConfigPath)!);
-            File.WriteAllText(
-                _widgetConfigPath,
-                JsonSerializer.Serialize(items));
-        }
-        catch
-        {
-            // Configuration persistence is best-effort.
-        }
-
-        CloseWidgetDesigner_Click(sender, e);
+        if (SaveWidgetConfig())
+            CloseWidgetDesigner_Click(sender, e);
     }
 
     private void CreateWidget_Click(object sender, RoutedEventArgs e)
@@ -390,14 +376,17 @@ public partial class MainWindow : Window
                             "performance" => CreatePerformanceWidget(item.Title),
                             _ => CreateNoteWidget(item.Title)
                         };
+                        widget.IsVisible = item.IsEnabled;
                         DashboardWidgetHost.AddWidget(widget);
                         WireWidgetRemoval(widget);
                     }
                     return;
                 }
             }
-            catch
+            catch (Exception exception) when (
+                exception is IOException or UnauthorizedAccessException or JsonException)
             {
+                _widgetConfigLoadError = $"تنظیمات ویجت‌ها بارگذاری نشد: {exception.Message}";
             }
         }
 
@@ -482,5 +471,93 @@ public partial class MainWindow : Window
         };
     }
 
-    private sealed record WidgetConfig(string Type, string Title);
+    private void OpenSettings_Click(object sender, RoutedEventArgs e)
+    {
+        WidgetDesigner.Visibility = Visibility.Collapsed;
+        NotificationCenter.Visibility = Visibility.Collapsed;
+        RefreshWidgetSettings();
+        SettingsPanel.Visibility = Visibility.Visible;
+        SettingsStatus.Text = _widgetConfigLoadError ?? "تغییرات را ذخیره کن تا دفعهٔ بعد هم باقی بمانند.";
+    }
+
+    private void CloseSettings_Click(object sender, RoutedEventArgs e) =>
+        SettingsPanel.Visibility = Visibility.Collapsed;
+
+    private void RefreshWidgetSettings()
+    {
+        WidgetSettingsList.Children.Clear();
+        foreach (var widget in DashboardWidgetHost.Widgets)
+        {
+            var toggle = new System.Windows.Controls.CheckBox
+            {
+                Content = widget.Title,
+                IsChecked = widget.IsVisible,
+                Tag = widget,
+                FontSize = 15,
+                Foreground = System.Windows.Media.Brushes.White,
+                Margin = new Thickness(0, 0, 0, 14)
+            };
+            toggle.Checked += WidgetVisibility_Changed;
+            toggle.Unchecked += WidgetVisibility_Changed;
+            WidgetSettingsList.Children.Add(toggle);
+        }
+
+        if (WidgetSettingsList.Children.Count == 0)
+        {
+            WidgetSettingsList.Children.Add(new TextBlock
+            {
+                Text = "ویجتی برای تنظیم وجود ندارد. از بخش «ویجت‌ها» یکی بساز.",
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(170, 178, 192))
+            });
+        }
+    }
+
+    private void WidgetVisibility_Changed(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.CheckBox { Tag: WidgetBase widget } toggle)
+            widget.IsVisible = toggle.IsChecked == true;
+    }
+
+    private void SaveSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (SaveWidgetConfig())
+        {
+            SettingsStatus.Text = "تنظیمات ذخیره شد.";
+            _widgetConfigLoadError = null;
+        }
+    }
+
+    private bool SaveWidgetConfig()
+    {
+        try
+        {
+            var items = DashboardWidgetHost.Widgets
+                .Select(widget => new WidgetConfig
+                {
+                    Type = widget.WidgetTypeId,
+                    Title = widget.Title,
+                    IsEnabled = widget.IsVisible
+                })
+                .ToList();
+
+            Directory.CreateDirectory(Path.GetDirectoryName(_widgetConfigPath)!);
+            File.WriteAllText(_widgetConfigPath, JsonSerializer.Serialize(items));
+            return true;
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            var message = $"ذخیرهٔ تنظیمات ناموفق بود: {exception.Message}";
+            SettingsStatus.Text = message;
+            return false;
+        }
+    }
+
+    private sealed class WidgetConfig
+    {
+        public string Type { get; init; } = "note";
+        public string Title { get; init; } = "ویجت";
+        public bool IsEnabled { get; init; } = true;
+    }
 }
