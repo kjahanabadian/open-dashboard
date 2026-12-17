@@ -8,7 +8,8 @@
         Title="داشبورد شخصی" Height="600" Width="960"
         WindowStyle="None" ResizeMode="NoResize" Topmost="True" WindowState="Normal"
         ShowActivated="True"
-        Background="#10131A" Foreground="#F3F4F6">
+        Background="{StaticResource DashboardBackgroundBrush}"
+        Foreground="{StaticResource DashboardTextBrush}">
     <Grid Margin="28">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -32,46 +33,29 @@
                     HorizontalAlignment="Right"
                     VerticalAlignment="Top">
             <Button Content="ویجت‌ها"
-                    Height="38"
-                    Padding="16,0"
+                    Style="{StaticResource DashboardButtonStyle}"
                     Margin="0,0,8,0"
-                    Background="#252B36"
-                    Foreground="White"
-                    BorderThickness="0"
                     Click="OpenWidgetDesigner_Click"/>
             <Button Content="اعلان‌ها"
-                    Height="38"
-                    Padding="16,0"
+                    Style="{StaticResource DashboardButtonStyle}"
                     Margin="0,0,8,0"
-                    Background="#252B36"
-                    Foreground="White"
-                    BorderThickness="0"
                     Click="OpenNotificationCenter_Click"/>
             <Button Content="تنظیمات"
-                    Height="38"
-                    Padding="16,0"
+                    Style="{StaticResource DashboardButtonStyle}"
                     Margin="0,0,8,0"
-                    Background="#252B36"
-                    Foreground="White"
-                    BorderThickness="0"
                     Click="OpenSettings_Click"/>
-            <Button Content="—" Width="38" Height="38"
-                    Background="#252B36" Foreground="White" BorderThickness="0" FontSize="16"
+            <Button Content="—"
+                    Style="{StaticResource WindowControlButtonStyle}"
                     Click="MinimizeButton_Click"/>
-            <Button Content="×" Width="38" Height="38" Margin="8,0,0,0"
-                    Background="#252B36" Foreground="White" BorderThickness="0" FontSize="18"
+            <Button Content="×"
+                    Style="{StaticResource WindowControlButtonStyle}"
+                    Margin="8,0,0,0"
                     Click="HideButton_Click"/>
         </StackPanel>
 
         <Border x:Name="WidgetDesigner"
                 Grid.RowSpan="2"
-                Width="390"
-                HorizontalAlignment="Right"
-                Padding="24"
-                Visibility="Collapsed"
-                Background="#151A23"
-                BorderBrush="#303849"
-                BorderThickness="1,0,0,0">
+                Style="{StaticResource SidePanelBorderStyle}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -86,12 +70,8 @@
                                FontWeight="SemiBold"
                                DockPanel.Dock="Left"/>
                     <Button Content="×"
-                            Width="38"
-                            Height="38"
+                            Style="{StaticResource WindowControlButtonStyle}"
                             DockPanel.Dock="Right"
-                            Background="#252B36"
-                            Foreground="White"
-                            BorderThickness="0"
                             Click="CloseWidgetDesigner_Click"/>
                 </DockPanel>
 
@@ -100,6 +80,7 @@
                                Foreground="#AAB2C0"
                                Margin="0,0,0,8"/>
                     <ComboBox x:Name="WidgetTypeSelector"
+                              Style="{StaticResource DashboardComboBoxStyle}"
                               Height="38"
                               SelectedIndex="0">
                         <ComboBoxItem Content="مانیتور عملکرد"/>
@@ -111,46 +92,34 @@
                                Foreground="#AAB2C0"
                                Margin="0,16,0,8"/>
                     <TextBox x:Name="WidgetTitleInput"
+                             Style="{StaticResource DashboardTextBoxStyle}"
                              Height="38"
                              Padding="10,8"
                              Text="ویجت جدید"/>
 
                     <Button Content="+ ساخت ویجت"
-                            Height="42"
+                            Style="{StaticResource PrimaryButtonStyle}"
                             Margin="0,16,0,0"
-                            Background="#5B8DEF"
-                            Foreground="White"
-                            FontWeight="SemiBold"
-                            BorderThickness="0"
                             Click="CreateWidget_Click"/>
                 </StackPanel>
 
-                <TextBlock Grid.Row="2"
+                <TextBlock x:Name="WidgetDesignerStatus"
+                           Grid.Row="2"
                            Margin="0,24,0,0"
                            TextWrapping="Wrap"
-                           Foreground="#AAB2C0"
+                           Foreground="{StaticResource DashboardMutedTextBrush}"
                            Text="حالت طراحی را فعال کن تا نام و حذف هر ویجت در خود ویجت قابل‌ویرایش باشد."/>
 
                 <Button Grid.Row="3"
                         Content="ذخیره و تمام"
-                        Height="42"
-                        Background="#2E7D62"
-                        Foreground="White"
-                        FontWeight="SemiBold"
-                        BorderThickness="0"
+                        Style="{StaticResource SaveButtonStyle}"
                         Click="SaveAndCloseWidgetDesigner_Click"/>
             </Grid>
         </Border>
 
         <Border x:Name="NotificationCenter"
                 Grid.RowSpan="2"
-                Width="390"
-                HorizontalAlignment="Right"
-                Padding="24"
-                Visibility="Collapsed"
-                Background="#151A23"
-                BorderBrush="#303849"
-                BorderThickness="1,0,0,0">
+                Style="{StaticResource SidePanelBorderStyle}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -164,19 +133,15 @@
                                FontWeight="SemiBold"
                                DockPanel.Dock="Left"/>
                     <Button Content="×"
-                            Width="38"
-                            Height="38"
+                            Style="{StaticResource WindowControlButtonStyle}"
                             DockPanel.Dock="Right"
-                            Background="#252B36"
-                            Foreground="White"
-                            BorderThickness="0"
                             Click="CloseNotificationCenter_Click"/>
                 </DockPanel>
 
                 <TextBlock x:Name="NotificationStatus"
                            Grid.Row="1"
                            Text="در حال دریافت اعلان‌ها..."
-                           Foreground="#AAB2C0"
+                           Foreground="{StaticResource DashboardMutedTextBrush}"
                            Margin="0,0,0,12"/>
 
                 <ScrollViewer Grid.Row="2"
@@ -188,13 +153,7 @@
 
         <Border x:Name="SettingsPanel"
                 Grid.RowSpan="2"
-                Width="390"
-                HorizontalAlignment="Right"
-                Padding="24"
-                Visibility="Collapsed"
-                Background="#151A23"
-                BorderBrush="#303849"
-                BorderThickness="1,0,0,0">
+                Style="{StaticResource SidePanelBorderStyle}">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -210,18 +169,14 @@
                                FontWeight="SemiBold"
                                DockPanel.Dock="Left"/>
                     <Button Content="×"
-                            Width="38"
-                            Height="38"
+                            Style="{StaticResource WindowControlButtonStyle}"
                             DockPanel.Dock="Right"
-                            Background="#252B36"
-                            Foreground="White"
-                            BorderThickness="0"
                             Click="CloseSettings_Click"/>
                 </DockPanel>
 
                 <TextBlock Grid.Row="1"
                            Text="نمایش ویجت‌ها"
-                           Foreground="#AAB2C0"
+                           Foreground="{StaticResource DashboardMutedTextBrush}"
                            Margin="0,0,0,12"/>
 
                 <ScrollViewer Grid.Row="2"
@@ -233,15 +188,11 @@
                            Grid.Row="3"
                            Margin="0,12,0,12"
                            TextWrapping="Wrap"
-                           Foreground="#AAB2C0"/>
+                           Foreground="{StaticResource DashboardMutedTextBrush}"/>
 
                 <Button Grid.Row="4"
                         Content="ذخیرهٔ تنظیمات"
-                        Height="42"
-                        Background="#2E7D62"
-                        Foreground="White"
-                        FontWeight="SemiBold"
-                        BorderThickness="0"
+                        Style="{StaticResource SaveButtonStyle}"
                         Click="SaveSettings_Click"/>
             </Grid>
         </Border>

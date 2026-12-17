@@ -38,11 +38,22 @@ public partial class MainWindow : Window
         InitializeComponent();
         LoadWidgetConfig();
         _performanceTimer.Tick += (_, _) => UpdatePerformance();
-        _performanceTimer.Start();
-        UpdatePerformance();
         _notificationTimer.Tick += async (_, _) =>
             await RefreshNotificationsAsync();
-        _notificationTimer.Start();
+        NotificationCenter.IsVisibleChanged += (_, _) =>
+        {
+            if (NotificationCenter.Visibility == Visibility.Visible)
+            {
+                _notificationTimer.Start();
+                _ = RefreshNotificationsAsync();
+            }
+            else
+            {
+                _notificationTimer.Stop();
+            }
+        };
+        IsVisibleChanged += (_, _) => UpdateBackgroundTimers();
+        StateChanged += (_, _) => UpdateBackgroundTimers();
         Loaded += (_, _) => EnterFullscreen();
         Activated += (_, _) => EnterFullscreen();
         Closed += (_, _) =>
@@ -122,7 +133,7 @@ public partial class MainWindow : Window
                 _cpuValue.Text = "نامشخص";
         }
 
-        if (GetMemoryStatus(out var memory))
+        if (GetMemoryStatus(out var memory) && memory.TotalBytes > 0)
         {
             var usedPercent = 100.0 - (memory.AvailableBytes * 100.0 / memory.TotalBytes);
             var usedGb = (memory.TotalBytes - memory.AvailableBytes) / 1024d / 1024d / 1024d;
@@ -130,6 +141,10 @@ public partial class MainWindow : Window
             if (_ramValue is not null)
                 _ramValue.Text = $"{usedGb:0.0}/{totalGb:0.0} GB";
             _ramValue?.SetValue(ToolTipProperty, $"{usedPercent:0.0}% در حال استفاده");
+        }
+        else if (_ramValue is not null)
+        {
+            _ramValue.Text = "نامشخص";
         }
 
         try
@@ -161,6 +176,22 @@ public partial class MainWindow : Window
 
     private void MinimizeButton_Click(object sender, RoutedEventArgs e) =>
         WindowState = WindowState.Minimized;
+
+    private void UpdateBackgroundTimers()
+    {
+        if (IsVisible && WindowState != WindowState.Minimized)
+        {
+            if (!_performanceTimer.IsEnabled)
+            {
+                UpdatePerformance();
+                _performanceTimer.Start();
+            }
+        }
+        else
+        {
+            _performanceTimer.Stop();
+        }
+    }
 
     public void EnterFullscreen()
     {
@@ -241,6 +272,8 @@ public partial class MainWindow : Window
 
     private void OpenWidgetDesigner_Click(object sender, RoutedEventArgs e)
     {
+        NotificationCenter.Visibility = Visibility.Collapsed;
+        SettingsPanel.Visibility = Visibility.Collapsed;
         WidgetDesigner.Visibility = Visibility.Visible;
         DashboardWidgetHost.SetCustomizing(true);
     }
@@ -251,10 +284,12 @@ public partial class MainWindow : Window
         DashboardWidgetHost.SetCustomizing(false);
     }
 
-    private async void OpenNotificationCenter_Click(object sender, RoutedEventArgs e)
+    private void OpenNotificationCenter_Click(object sender, RoutedEventArgs e)
     {
+        WidgetDesigner.Visibility = Visibility.Collapsed;
+        SettingsPanel.Visibility = Visibility.Collapsed;
+        DashboardWidgetHost.SetCustomizing(false);
         NotificationCenter.Visibility = Visibility.Visible;
-        await RefreshNotificationsAsync();
     }
 
     private void CloseNotificationCenter_Click(object sender, RoutedEventArgs e)
@@ -267,75 +302,88 @@ public partial class MainWindow : Window
         if (NotificationCenter.Visibility != Visibility.Visible)
             return;
 
-        var (status, items) = await _notificationService.ReadAsync();
-        NotificationList.Children.Clear();
-
-        if (status == Windows.UI.Notifications.Management.UserNotificationListenerAccessStatus.Allowed)
+        try
         {
-            NotificationStatus.Text = items.Count == 0
-                ? "اعلان تازه‌ای موجود نیست."
-                : $"{items.Count} اعلان";
+            var (status, items) = await _notificationService.ReadAsync();
+            if (NotificationCenter.Visibility != Visibility.Visible)
+                return;
 
-            foreach (var item in items)
+            NotificationList.Children.Clear();
+
+            if (status == Windows.UI.Notifications.Management.UserNotificationListenerAccessStatus.Allowed)
             {
-                var card = new Border
+                NotificationStatus.Text = items.Count == 0
+                    ? "اعلان تازه‌ای موجود نیست."
+                    : $"{items.Count} اعلان";
+
+                foreach (var item in items)
                 {
-                    Margin = new Thickness(0, 0, 0, 10),
-                    Padding = new Thickness(16),
-                    CornerRadius = new CornerRadius(14),
-                    Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(26, 32, 43)),
-                    BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(48, 56, 73)),
-                    BorderThickness = new Thickness(1)
-                };
-                var content = new StackPanel();
-                content.Children.Add(new TextBlock
-                {
-                    Text = item.AppName,
-                    FontSize = 12,
-                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(170, 178, 192))
-                });
-                content.Children.Add(new TextBlock
-                {
-                    Text = item.Title,
-                    FontSize = 16,
-                    FontWeight = FontWeights.SemiBold,
-                    Foreground = System.Windows.Media.Brushes.White,
-                    Margin = new Thickness(0, 4, 0, 0),
-                    TextWrapping = TextWrapping.Wrap
-                });
-                if (!string.IsNullOrWhiteSpace(item.Message))
-                {
+                    var card = new Border
+                    {
+                        Margin = new Thickness(0, 0, 0, 10),
+                        Padding = new Thickness(16),
+                        CornerRadius = new CornerRadius(14),
+                        Background = (System.Windows.Media.Brush)FindResource("DashboardSurfaceBrush"),
+                        BorderBrush = (System.Windows.Media.Brush)FindResource("DashboardBorderBrush"),
+                        BorderThickness = new Thickness(1)
+                    };
+                    var content = new StackPanel();
                     content.Children.Add(new TextBlock
                     {
-                        Text = item.Message,
-                        FontSize = 13,
-                        Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(210, 215, 225)),
-                        Margin = new Thickness(0, 6, 0, 0),
+                        Text = item.AppName,
+                        FontSize = 12,
+                        Foreground = (System.Windows.Media.Brush)FindResource("DashboardMutedTextBrush")
+                    });
+                    content.Children.Add(new TextBlock
+                    {
+                        Text = item.Title,
+                        FontSize = 16,
+                        FontWeight = FontWeights.SemiBold,
+                        Foreground = (System.Windows.Media.Brush)FindResource("DashboardTextBrush"),
+                        Margin = new Thickness(0, 4, 0, 0),
                         TextWrapping = TextWrapping.Wrap
                     });
+                    if (!string.IsNullOrWhiteSpace(item.Message))
+                    {
+                        content.Children.Add(new TextBlock
+                        {
+                            Text = item.Message,
+                            FontSize = 13,
+                            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(210, 215, 225)),
+                            Margin = new Thickness(0, 6, 0, 0),
+                            TextWrapping = TextWrapping.Wrap
+                        });
+                    }
+                    content.Children.Add(new TextBlock
+                    {
+                        Text = item.CreatedAt.LocalDateTime.ToString("yyyy/MM/dd HH:mm"),
+                        FontSize = 11,
+                        Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(140, 148, 160)),
+                        Margin = new Thickness(0, 8, 0, 0)
+                    });
+                    card.Child = content;
+                    NotificationList.Children.Add(card);
                 }
-                content.Children.Add(new TextBlock
-                {
-                    Text = item.CreatedAt.LocalDateTime.ToString("yyyy/MM/dd HH:mm"),
-                    FontSize = 11,
-                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(140, 148, 160)),
-                    Margin = new Thickness(0, 8, 0, 0)
-                });
-                card.Child = content;
-                NotificationList.Children.Add(card);
+            }
+            else
+            {
+                NotificationStatus.Text =
+                    "دسترسی اعلان‌ها مجاز نیست. دسترسی Notification Listener را از تنظیمات ویندوز فعال کنید.";
             }
         }
-        else
+        catch (Exception exception)
         {
-            NotificationStatus.Text =
-                "دسترسی اعلان‌ها مجاز نیست. دسترسی Notification Listener را از تنظیمات ویندوز فعال کنید.";
+            NotificationStatus.Text = $"خواندن اعلان‌ها ناموفق بود: {exception.Message}";
         }
     }
 
     private void SaveAndCloseWidgetDesigner_Click(object sender, RoutedEventArgs e)
     {
         if (SaveWidgetConfig())
+        {
+            WidgetDesignerStatus.Text = "تنظیمات ویجت‌ها ذخیره شد.";
             CloseWidgetDesigner_Click(sender, e);
+        }
     }
 
     private void CreateWidget_Click(object sender, RoutedEventArgs e)
@@ -475,6 +523,7 @@ public partial class MainWindow : Window
     {
         WidgetDesigner.Visibility = Visibility.Collapsed;
         NotificationCenter.Visibility = Visibility.Collapsed;
+        DashboardWidgetHost.SetCustomizing(false);
         RefreshWidgetSettings();
         SettingsPanel.Visibility = Visibility.Visible;
         SettingsStatus.Text = _widgetConfigLoadError ?? "تغییرات را ذخیره کن تا دفعهٔ بعد هم باقی بمانند.";
@@ -493,6 +542,7 @@ public partial class MainWindow : Window
                 Content = widget.Title,
                 IsChecked = widget.IsVisible,
                 Tag = widget,
+                Style = (Style)FindResource("DashboardCheckBoxStyle"),
                 FontSize = 15,
                 Foreground = System.Windows.Media.Brushes.White,
                 Margin = new Thickness(0, 0, 0, 14)
@@ -550,6 +600,7 @@ public partial class MainWindow : Window
         {
             var message = $"ذخیرهٔ تنظیمات ناموفق بود: {exception.Message}";
             SettingsStatus.Text = message;
+            WidgetDesignerStatus.Text = message;
             return false;
         }
     }
