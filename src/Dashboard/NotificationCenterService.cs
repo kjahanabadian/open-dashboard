@@ -12,11 +12,17 @@ public sealed record NotificationCenterItem(
 
 public sealed class NotificationCenterService
 {
+    public UserNotificationListenerAccessStatus GetAccessStatus() =>
+        UserNotificationListener.Current.GetAccessStatus();
+
+    public async Task<UserNotificationListenerAccessStatus> RequestAccessAsync() =>
+        await UserNotificationListener.Current.RequestAccessAsync();
+
     public async Task<(UserNotificationListenerAccessStatus Status, IReadOnlyList<NotificationCenterItem> Items)>
         ReadAsync()
     {
         var listener = UserNotificationListener.Current;
-        var status = await listener.RequestAccessAsync();
+        var status = listener.GetAccessStatus();
         if (status != UserNotificationListenerAccessStatus.Allowed)
             return (status, Array.Empty<NotificationCenterItem>());
 

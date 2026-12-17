@@ -76,7 +76,7 @@ public partial class WidgetBase : WpfUserControl, IWidget
 
     public new bool IsVisible
     {
-        get => base.IsVisible;
+        get => Visibility == Visibility.Visible;
         set
         {
             if (value)

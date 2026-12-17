@@ -19,10 +19,10 @@ public partial class MainWindow : Window
         new("Processor", "% Processor Time", "_Total");
     private readonly DispatcherTimer _performanceTimer =
         new() { Interval = TimeSpan.FromSeconds(2) };
-    private TextBlock? _cpuValue;
-    private TextBlock? _ramValue;
-    private TextBlock? _diskValue;
-    private TextBlock? _clockValue;
+    private readonly Dictionary<string, TextBlock> _cpuValues = new();
+    private readonly Dictionary<string, TextBlock> _ramValues = new();
+    private readonly Dictionary<string, TextBlock> _diskValues = new();
+    private readonly Dictionary<string, (TextBlock Time, TextBlock Date)> _clockValues = new();
     private readonly NotificationCenterService _notificationService = new();
     private readonly DispatcherTimer _notificationTimer =
         new() { Interval = TimeSpan.FromSeconds(10) };
@@ -64,29 +64,6 @@ public partial class MainWindow : Window
         };
     }
 
-    private void AddPerformanceWidget()
-    {
-        _cpuValue = PerformanceValue("--");
-        _ramValue = PerformanceValue("--");
-        _diskValue = PerformanceValue("--");
-
-        var content = new Grid();
-        content.ColumnDefinitions.Add(new ColumnDefinition());
-        content.ColumnDefinitions.Add(new ColumnDefinition());
-        content.ColumnDefinitions.Add(new ColumnDefinition());
-
-        content.Children.Add(PerformanceMetric("CPU", _cpuValue, 0));
-        content.Children.Add(PerformanceMetric("RAM", _ramValue, 1));
-        content.Children.Add(PerformanceMetric("دیسک", _diskValue, 2));
-
-        DashboardWidgetHost.AddWidget(new WidgetBase
-        {
-            Title = "عملکرد سیستم",
-            WidgetContent = content,
-            WidgetTypeId = "performance"
-        });
-    }
-
     private static TextBlock PerformanceValue(string value) =>
         new()
         {
@@ -96,41 +73,28 @@ public partial class MainWindow : Window
             Foreground = System.Windows.Media.Brushes.White
         };
 
-    private static StackPanel PerformanceMetric(string title, TextBlock value, int column)
-    {
-        var panel = new StackPanel
-        {
-            Margin = new Thickness(8),
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        panel.Children.Add(new TextBlock
-        {
-            Text = title,
-            FontSize = 13,
-            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(170, 178, 192)),
-            Margin = new Thickness(0, 0, 0, 8)
-        });
-        panel.Children.Add(value);
-
-        Grid.SetColumn(panel, column);
-        return panel;
-    }
-
     private void UpdatePerformance()
     {
-        if (_clockValue is not null)
-            _clockValue.Text = DateTime.Now.ToString("HH:mm:ss");
-
-        try
+        var now = DateTime.Now;
+        foreach (var clock in _clockValues.Values)
         {
-            var cpu = _cpuCounter.NextValue();
-            if (_cpuValue is not null)
-                _cpuValue.Text = $"{cpu:0.0}%";
+            clock.Time.Text = now.ToString("HH:mm:ss");
+            clock.Date.Text = now.ToString("dddd، d MMMM yyyy");
         }
-        catch
+
+        if (_cpuValues.Count > 0)
         {
-            if (_cpuValue is not null)
-                _cpuValue.Text = "نامشخص";
+            try
+            {
+                var cpu = _cpuCounter.NextValue();
+                foreach (var value in _cpuValues.Values)
+                    value.Text = $"{cpu:0.0}%";
+            }
+            catch
+            {
+                foreach (var value in _cpuValues.Values)
+                    value.Text = "نامشخص";
+            }
         }
 
         if (GetMemoryStatus(out var memory) && memory.TotalBytes > 0)
@@ -138,13 +102,16 @@ public partial class MainWindow : Window
             var usedPercent = 100.0 - (memory.AvailableBytes * 100.0 / memory.TotalBytes);
             var usedGb = (memory.TotalBytes - memory.AvailableBytes) / 1024d / 1024d / 1024d;
             var totalGb = memory.TotalBytes / 1024d / 1024d / 1024d;
-            if (_ramValue is not null)
-                _ramValue.Text = $"{usedGb:0.0}/{totalGb:0.0} GB";
-            _ramValue?.SetValue(ToolTipProperty, $"{usedPercent:0.0}% در حال استفاده");
+            foreach (var value in _ramValues.Values)
+            {
+                value.Text = $"{usedGb:0.0}/{totalGb:0.0} GB";
+                value.SetValue(ToolTipProperty, $"{usedPercent:0.0}% در حال استفاده");
+            }
         }
-        else if (_ramValue is not null)
+        else
         {
-            _ramValue.Text = "نامشخص";
+            foreach (var value in _ramValues.Values)
+                value.Text = "نامشخص";
         }
 
         try
@@ -160,15 +127,22 @@ public partial class MainWindow : Window
                     (drive.AvailableFreeSpace * 100.0 / drive.TotalSize);
                 var usedGb = (drive.TotalSize - drive.AvailableFreeSpace) / 1024d / 1024d / 1024d;
                 var totalGb = drive.TotalSize / 1024d / 1024d / 1024d;
-                if (_diskValue is not null)
-                    _diskValue.Text = $"{usedGb:0.0}/{totalGb:0.0} GB";
-                _diskValue?.SetValue(ToolTipProperty, $"{usedPercent:0.0}% در حال استفاده");
+                foreach (var value in _diskValues.Values)
+                {
+                    value.Text = $"{usedGb:0.0}/{totalGb:0.0} GB";
+                    value.SetValue(ToolTipProperty, $"{usedPercent:0.0}% در حال استفاده");
+                }
+            }
+            else
+            {
+                foreach (var value in _diskValues.Values)
+                    value.Text = "نامشخص";
             }
         }
         catch
         {
-            if (_diskValue is not null)
-                _diskValue.Text = "نامشخص";
+            foreach (var value in _diskValues.Values)
+                value.Text = "نامشخص";
         }
     }
 
@@ -297,6 +271,22 @@ public partial class MainWindow : Window
         NotificationCenter.Visibility = Visibility.Collapsed;
     }
 
+    private async void RequestNotificationAccess_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var status = await _notificationService.RequestAccessAsync();
+            if (status == Windows.UI.Notifications.Management.UserNotificationListenerAccessStatus.Allowed)
+                await RefreshNotificationsAsync();
+            else
+                NotificationStatus.Text = "دسترسی اعلان‌ها داده نشد؛ می‌توانی آن را از تنظیمات اعلان‌های ویندوز تغییر دهی.";
+        }
+        catch (Exception exception)
+        {
+            NotificationStatus.Text = $"درخواست دسترسی اعلان‌ها ناموفق بود: {exception.Message}";
+        }
+    }
+
     private async Task RefreshNotificationsAsync()
     {
         if (NotificationCenter.Visibility != Visibility.Visible)
@@ -309,6 +299,10 @@ public partial class MainWindow : Window
                 return;
 
             NotificationList.Children.Clear();
+            NotificationPermissionButton.Visibility =
+                status == Windows.UI.Notifications.Management.UserNotificationListenerAccessStatus.Unspecified
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
 
             if (status == Windows.UI.Notifications.Management.UserNotificationListenerAccessStatus.Allowed)
             {
@@ -367,8 +361,12 @@ public partial class MainWindow : Window
             }
             else
             {
-                NotificationStatus.Text =
-                    "دسترسی اعلان‌ها مجاز نیست. دسترسی Notification Listener را از تنظیمات ویندوز فعال کنید.";
+                NotificationStatus.Text = status switch
+                {
+                    Windows.UI.Notifications.Management.UserNotificationListenerAccessStatus.Denied =>
+                        "دسترسی اعلان‌ها رد شده است؛ آن را از تنظیمات اعلان‌های ویندوز تغییر بده.",
+                    _ => "برای مشاهدهٔ اعلان‌ها، دسترسی را فعال کن."
+                };
             }
         }
         catch (Exception exception)
@@ -395,9 +393,11 @@ public partial class MainWindow : Window
 
         WidgetBase widget = selected switch
         {
-            1 => CreateClockWidget(title),
-            2 => CreateNoteWidget(title),
-            _ => CreatePerformanceWidget(title)
+            1 => CreateMetricWidget("memory", title),
+            2 => CreateMetricWidget("disk", title),
+            3 => CreateClockWidget(title),
+            4 => CreateNoteWidget(title),
+            _ => CreateMetricWidget("cpu", title)
         };
 
         DashboardWidgetHost.AddWidget(widget);
@@ -413,20 +413,28 @@ public partial class MainWindow : Window
             {
                 var items = JsonSerializer.Deserialize<List<WidgetConfig>>(
                     File.ReadAllText(_widgetConfigPath));
-                if (items is { Count: > 0 })
+                if (items is not null)
                 {
                     foreach (var item in items)
                     {
-                        WidgetBase widget = item.Type switch
+                        if (item.Type == "performance")
                         {
+                            AddLoadedWidget(CreateMetricWidget("cpu", "پردازنده"), item.IsEnabled);
+                            AddLoadedWidget(CreateMetricWidget("memory", "حافظهٔ RAM"), item.IsEnabled);
+                            AddLoadedWidget(CreateMetricWidget("disk", "فضای دیسک"), item.IsEnabled);
+                            continue;
+                        }
+
+                        var widget = item.Type switch
+                        {
+                            "cpu" => CreateMetricWidget("cpu", item.Title),
+                            "memory" => CreateMetricWidget("memory", item.Title),
+                            "disk" => CreateMetricWidget("disk", item.Title),
                             "clock" => CreateClockWidget(item.Title),
                             "note" => CreateNoteWidget(item.Title),
-                            "performance" => CreatePerformanceWidget(item.Title),
                             _ => CreateNoteWidget(item.Title)
                         };
-                        widget.IsVisible = item.IsEnabled;
-                        DashboardWidgetHost.AddWidget(widget);
-                        WireWidgetRemoval(widget);
+                        AddLoadedWidget(widget, item.IsEnabled);
                     }
                     return;
                 }
@@ -438,58 +446,82 @@ public partial class MainWindow : Window
             }
         }
 
-        var performance = CreatePerformanceWidget("عملکرد سیستم");
-        DashboardWidgetHost.AddWidget(performance);
-        WireWidgetRemoval(performance);
+        AddLoadedWidget(CreateMetricWidget("cpu", "پردازنده"), true);
+        AddLoadedWidget(CreateMetricWidget("memory", "حافظهٔ RAM"), true);
+        AddLoadedWidget(CreateMetricWidget("disk", "فضای دیسک"), true);
     }
 
-    private WidgetBase CreatePerformanceWidget(string title)
+    private void AddLoadedWidget(WidgetBase widget, bool isEnabled)
     {
-        _cpuValue = PerformanceValue("--");
-        _ramValue = PerformanceValue("--");
-        _diskValue = PerformanceValue("--");
+        widget.IsVisible = isEnabled;
+        DashboardWidgetHost.AddWidget(widget);
+        WireWidgetRemoval(widget);
+    }
 
-        var content = new Grid();
-        content.ColumnDefinitions.Add(new ColumnDefinition());
-        content.ColumnDefinitions.Add(new ColumnDefinition());
-        content.ColumnDefinitions.Add(new ColumnDefinition());
-        content.Children.Add(PerformanceMetric("CPU", _cpuValue, 0));
-        content.Children.Add(PerformanceMetric("RAM", _ramValue, 1));
-        content.Children.Add(PerformanceMetric("دیسک", _diskValue, 2));
+    private WidgetBase CreateMetricWidget(string type, string title)
+    {
+        var value = PerformanceValue("--");
+        var detail = new TextBlock
+        {
+            Text = type switch
+            {
+                "cpu" => "مصرف پردازنده",
+                "memory" => "مصرف حافظهٔ فیزیکی",
+                _ => "فضای استفاده‌شده"
+            },
+            FontSize = 13,
+            Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(170, 178, 192)),
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        var content = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        content.Children.Add(detail);
+        content.Children.Add(value);
 
-        return new WidgetBase
+        var widget = new WidgetBase
         {
             Title = title,
             WidgetContent = content,
-            WidgetTypeId = "performance"
+            WidgetTypeId = type
         };
+
+        var values = type switch
+        {
+            "cpu" => _cpuValues,
+            "memory" => _ramValues,
+            _ => _diskValues
+        };
+        values[widget.Id] = value;
+        return widget;
     }
 
     private WidgetBase CreateClockWidget(string title)
     {
-        _clockValue = new TextBlock
+        var timeValue = new TextBlock
         {
             Text = DateTime.Now.ToString("HH:mm:ss"),
             FontSize = 32,
             FontWeight = FontWeights.SemiBold,
             Foreground = System.Windows.Media.Brushes.White
         };
-
-        var content = new StackPanel();
-        content.Children.Add(_clockValue);
-        content.Children.Add(new TextBlock
+        var dateValue = new TextBlock
         {
             Text = DateTime.Now.ToString("dddd، d MMMM yyyy"),
             Margin = new Thickness(0, 8, 0, 0),
             Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(170, 178, 192))
-        });
+        };
 
-        return new WidgetBase
+        var content = new StackPanel();
+        content.Children.Add(timeValue);
+        content.Children.Add(dateValue);
+
+        var widget = new WidgetBase
         {
             Title = title,
             WidgetContent = content,
             WidgetTypeId = "clock"
         };
+        _clockValues[widget.Id] = (timeValue, dateValue);
+        return widget;
     }
 
     private static WidgetBase CreateNoteWidget(string title) =>
@@ -515,6 +547,10 @@ public partial class MainWindow : Window
         widget.RemoveRequested += (_, _) =>
         {
             DashboardWidgetHost.RemoveWidget(widget.Id);
+            _cpuValues.Remove(widget.Id);
+            _ramValues.Remove(widget.Id);
+            _diskValues.Remove(widget.Id);
+            _clockValues.Remove(widget.Id);
             UpdatePerformance();
         };
     }
