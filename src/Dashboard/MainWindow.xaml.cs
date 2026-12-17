@@ -1,6 +1,8 @@
 ﻿using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace Dashboard;
 
@@ -12,8 +14,24 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        AddInitialWidget();
         Loaded += (_, _) => EnterFullscreen();
         Activated += (_, _) => EnterFullscreen();
+    }
+
+    private void AddInitialWidget()
+    {
+        DashboardWidgetHost.AddWidget(new WidgetBase
+        {
+            Title = "پایهٔ ویجت‌ها",
+            WidgetContent = new TextBlock
+            {
+                Text = "این اولین ویجت روی میزبان هوم‌اسکرین است.",
+                FontSize = 15,
+                Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(170, 178, 192)),
+                TextWrapping = TextWrapping.Wrap
+            }
+        });
     }
 
     private void HideButton_Click(object sender, RoutedEventArgs e) => Hide();

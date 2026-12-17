@@ -10,11 +10,24 @@
         ShowActivated="True"
         Background="#10131A" Foreground="#F3F4F6">
     <Grid Margin="28">
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="داشبورد شخصی" FontSize="32" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-            <TextBlock Text="پایهٔ اپ آماده است؛ ویجت‌ها در گام‌های بعدی اضافه می‌شوند.\nپنجره در فول‌اسکرین اجرا می‌شود؛ دکمهٔ کوچک‌سازی آن را کمینه و × آن را به System Tray مخفی می‌کند."
-                       FontSize="15" Foreground="#AAB2C0" TextAlignment="Center" Margin="0,14,0,0"/>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Margin="0,0,0,18">
+            <TextBlock Text="داشبورد شخصی"
+                       FontSize="32"
+                       FontWeight="SemiBold"
+                       HorizontalAlignment="Left"/>
+            <TextBlock Text="میزبان ویجت‌ها آماده است."
+                       FontSize="15"
+                       Foreground="#AAB2C0"
+                       Margin="0,6,0,0"/>
         </StackPanel>
+
+        <local:WidgetHost x:Name="DashboardWidgetHost"
+                          Grid.Row="1"/>
         <StackPanel Orientation="Horizontal"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Top">

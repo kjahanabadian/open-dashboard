@@ -45,6 +45,7 @@ public partial class App : System.Windows.Application
                 ToggleDashboard();
         };
 
+        window.WindowState = System.Windows.WindowState.Normal;
         window.Show();
         window.EnterFullscreen();
         window.Activate();
