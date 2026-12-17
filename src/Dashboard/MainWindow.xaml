@@ -39,6 +39,14 @@
                     Foreground="White"
                     BorderThickness="0"
                     Click="OpenWidgetDesigner_Click"/>
+            <Button Content="اعلان‌ها"
+                    Height="38"
+                    Padding="16,0"
+                    Margin="0,0,8,0"
+                    Background="#252B36"
+                    Foreground="White"
+                    BorderThickness="0"
+                    Click="OpenNotificationCenter_Click"/>
             <Button Content="—" Width="38" Height="38"
                     Background="#252B36" Foreground="White" BorderThickness="0" FontSize="16"
                     Click="MinimizeButton_Click"/>
@@ -123,6 +131,50 @@
                         FontWeight="SemiBold"
                         BorderThickness="0"
                         Click="SaveAndCloseWidgetDesigner_Click"/>
+            </Grid>
+        </Border>
+
+        <Border x:Name="NotificationCenter"
+                Grid.RowSpan="2"
+                Width="390"
+                HorizontalAlignment="Right"
+                Padding="24"
+                Visibility="Collapsed"
+                Background="#151A23"
+                BorderBrush="#303849"
+                BorderThickness="1,0,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,20">
+                    <TextBlock Text="اعلان‌ها"
+                               FontSize="24"
+                               FontWeight="SemiBold"
+                               DockPanel.Dock="Left"/>
+                    <Button Content="×"
+                            Width="38"
+                            Height="38"
+                            DockPanel.Dock="Right"
+                            Background="#252B36"
+                            Foreground="White"
+                            BorderThickness="0"
+                            Click="CloseNotificationCenter_Click"/>
+                </DockPanel>
+
+                <TextBlock x:Name="NotificationStatus"
+                           Grid.Row="1"
+                           Text="در حال دریافت اعلان‌ها..."
+                           Foreground="#AAB2C0"
+                           Margin="0,0,0,12"/>
+
+                <ScrollViewer Grid.Row="2"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="NotificationList"/>
+                </ScrollViewer>
             </Grid>
         </Border>
     </Grid>

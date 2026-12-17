@@ -23,6 +23,9 @@ public partial class MainWindow : Window
     private TextBlock? _ramValue;
     private TextBlock? _diskValue;
     private TextBlock? _clockValue;
+    private readonly NotificationCenterService _notificationService = new();
+    private readonly DispatcherTimer _notificationTimer =
+        new() { Interval = TimeSpan.FromSeconds(10) };
     private readonly string _widgetConfigPath =
         Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -36,11 +39,15 @@ public partial class MainWindow : Window
         _performanceTimer.Tick += (_, _) => UpdatePerformance();
         _performanceTimer.Start();
         UpdatePerformance();
+        _notificationTimer.Tick += async (_, _) =>
+            await RefreshNotificationsAsync();
+        _notificationTimer.Start();
         Loaded += (_, _) => EnterFullscreen();
         Activated += (_, _) => EnterFullscreen();
         Closed += (_, _) =>
         {
             _performanceTimer.Stop();
+            _notificationTimer.Stop();
             _cpuCounter.Dispose();
         };
     }
@@ -241,6 +248,87 @@ public partial class MainWindow : Window
     {
         WidgetDesigner.Visibility = Visibility.Collapsed;
         DashboardWidgetHost.SetCustomizing(false);
+    }
+
+    private async void OpenNotificationCenter_Click(object sender, RoutedEventArgs e)
+    {
+        NotificationCenter.Visibility = Visibility.Visible;
+        await RefreshNotificationsAsync();
+    }
+
+    private void CloseNotificationCenter_Click(object sender, RoutedEventArgs e)
+    {
+        NotificationCenter.Visibility = Visibility.Collapsed;
+    }
+
+    private async Task RefreshNotificationsAsync()
+    {
+        if (NotificationCenter.Visibility != Visibility.Visible)
+            return;
+
+        var (status, items) = await _notificationService.ReadAsync();
+        NotificationList.Children.Clear();
+
+        if (status == Windows.UI.Notifications.Management.UserNotificationListenerAccessStatus.Allowed)
+        {
+            NotificationStatus.Text = items.Count == 0
+                ? "اعلان تازه‌ای موجود نیست."
+                : $"{items.Count} اعلان";
+
+            foreach (var item in items)
+            {
+                var card = new Border
+                {
+                    Margin = new Thickness(0, 0, 0, 10),
+                    Padding = new Thickness(16),
+                    CornerRadius = new CornerRadius(14),
+                    Background = new SolidColorBrush(System.Windows.Media.Color.FromRgb(26, 32, 43)),
+                    BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(48, 56, 73)),
+                    BorderThickness = new Thickness(1)
+                };
+                var content = new StackPanel();
+                content.Children.Add(new TextBlock
+                {
+                    Text = item.AppName,
+                    FontSize = 12,
+                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(170, 178, 192))
+                });
+                content.Children.Add(new TextBlock
+                {
+                    Text = item.Title,
+                    FontSize = 16,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = System.Windows.Media.Brushes.White,
+                    Margin = new Thickness(0, 4, 0, 0),
+                    TextWrapping = TextWrapping.Wrap
+                });
+                if (!string.IsNullOrWhiteSpace(item.Message))
+                {
+                    content.Children.Add(new TextBlock
+                    {
+                        Text = item.Message,
+                        FontSize = 13,
+                        Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(210, 215, 225)),
+                        Margin = new Thickness(0, 6, 0, 0),
+                        TextWrapping = TextWrapping.Wrap
+                    });
+                }
+                content.Children.Add(new TextBlock
+                {
+                    Text = item.CreatedAt.LocalDateTime.ToString("yyyy/MM/dd HH:mm"),
+                    FontSize = 11,
+                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(140, 148, 160)),
+                    Margin = new Thickness(0, 8, 0, 0)
+                });
+                card.Child = content;
+                NotificationList.Children.Add(card);
+            }
+        }
+        else
+        {
+            NotificationStatus.Text =
+                "دسترسی اعلان‌ها مجاز نیست. دسترسی Notification Listener را از تنظیمات ویندوز فعال کنید.";
+        }
     }
 
     private void SaveAndCloseWidgetDesigner_Click(object sender, RoutedEventArgs e)
