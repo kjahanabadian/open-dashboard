@@ -713,6 +713,7 @@ public partial class MainWindow : Window
         var matches = _launcherEntries
             .Where(entry => entry.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase))
             .ToArray();
+        UpdateAppsManagerStatus(matches.Length);
 
         foreach (var entry in matches)
         {
@@ -750,8 +751,17 @@ public partial class MainWindow : Window
         else
             _favoriteShortcutPaths.Remove(shortcutPath);
 
+        UpdateAppsManagerStatus(_launcherEntries.Count(entry =>
+            entry.Name.Contains(
+                AppsManagerSearchInput.Text.Trim(),
+                StringComparison.CurrentCultureIgnoreCase)));
+        AppsStatus.Text = $"{_favoriteShortcutPaths.Count} برنامهٔ منتخب از {_launcherEntries.Count} میان‌بر موجود.";
         UpdateFavoriteAppTiles();
     }
+
+    private void UpdateAppsManagerStatus(int matchingCount) =>
+        AppsManagerStatus.Text =
+            $"{matchingCount} نتیجه از {_launcherEntries.Count} میان‌بر؛ {_favoriteShortcutPaths.Count} برنامه انتخاب شده.";
 
     private void SaveFavoriteApps_Click(object sender, RoutedEventArgs e)
     {
