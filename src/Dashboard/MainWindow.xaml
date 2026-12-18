@@ -44,6 +44,10 @@
                     Style="{StaticResource DashboardButtonStyle}"
                     Margin="0,0,8,0"
                     Click="OpenSettings_Click"/>
+            <Button Content="برنامه‌ها"
+                    Style="{StaticResource DashboardButtonStyle}"
+                    Margin="0,0,8,0"
+                    Click="OpenLauncher_Click"/>
             <Button Content="—"
                     Style="{StaticResource WindowControlButtonStyle}"
                     Click="MinimizeButton_Click"/>
@@ -205,6 +209,50 @@
                         Content="ذخیرهٔ تنظیمات"
                         Style="{StaticResource SaveButtonStyle}"
                         Click="SaveSettings_Click"/>
+            </Grid>
+        </Border>
+
+        <Border x:Name="LauncherPanel"
+                Grid.RowSpan="2"
+                Style="{StaticResource SidePanelBorderStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,20">
+                    <TextBlock Text="لانچر برنامه‌ها"
+                               FontSize="24"
+                               FontWeight="SemiBold"
+                               DockPanel.Dock="Left"/>
+                    <Button Content="×"
+                            Style="{StaticResource WindowControlButtonStyle}"
+                            DockPanel.Dock="Right"
+                            Click="CloseLauncher_Click"/>
+                </DockPanel>
+
+                <TextBox x:Name="LauncherSearchInput"
+                         Grid.Row="1"
+                         Style="{StaticResource DashboardTextBoxStyle}"
+                         Height="40"
+                         Margin="0,0,0,12"
+                         ToolTip="جست‌وجو در میان‌برهای منوی Start"
+                         TextChanged="LauncherSearch_TextChanged"/>
+
+                <TextBlock x:Name="LauncherStatus"
+                           Grid.Row="2"
+                           Text="در حال بارگذاری برنامه‌ها..."
+                           Foreground="{StaticResource DashboardMutedTextBrush}"
+                           Margin="0,0,0,12"
+                           TextWrapping="Wrap"/>
+
+                <ScrollViewer Grid.Row="3"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="LauncherList"/>
+                </ScrollViewer>
             </Grid>
         </Border>
     </Grid>

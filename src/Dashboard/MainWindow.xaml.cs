@@ -24,6 +24,8 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, TextBlock> _diskValues = new();
     private readonly Dictionary<string, (TextBlock Time, TextBlock Date)> _clockValues = new();
     private readonly NotificationCenterService _notificationService = new();
+    private readonly AppLauncherService _appLauncherService = new();
+    private IReadOnlyList<LauncherEntry> _launcherEntries = Array.Empty<LauncherEntry>();
     private readonly DispatcherTimer _notificationTimer =
         new() { Interval = TimeSpan.FromSeconds(10) };
     private readonly string _widgetConfigPath =
@@ -248,6 +250,7 @@ public partial class MainWindow : Window
     {
         NotificationCenter.Visibility = Visibility.Collapsed;
         SettingsPanel.Visibility = Visibility.Collapsed;
+        LauncherPanel.Visibility = Visibility.Collapsed;
         WidgetDesigner.Visibility = Visibility.Visible;
         DashboardWidgetHost.SetCustomizing(true);
     }
@@ -262,6 +265,7 @@ public partial class MainWindow : Window
     {
         WidgetDesigner.Visibility = Visibility.Collapsed;
         SettingsPanel.Visibility = Visibility.Collapsed;
+        LauncherPanel.Visibility = Visibility.Collapsed;
         DashboardWidgetHost.SetCustomizing(false);
         NotificationCenter.Visibility = Visibility.Visible;
     }
@@ -559,10 +563,94 @@ public partial class MainWindow : Window
     {
         WidgetDesigner.Visibility = Visibility.Collapsed;
         NotificationCenter.Visibility = Visibility.Collapsed;
+        LauncherPanel.Visibility = Visibility.Collapsed;
         DashboardWidgetHost.SetCustomizing(false);
         RefreshWidgetSettings();
         SettingsPanel.Visibility = Visibility.Visible;
         SettingsStatus.Text = _widgetConfigLoadError ?? "تغییرات را ذخیره کن تا دفعهٔ بعد هم باقی بمانند.";
+    }
+
+    private void OpenLauncher_Click(object sender, RoutedEventArgs e)
+    {
+        WidgetDesigner.Visibility = Visibility.Collapsed;
+        NotificationCenter.Visibility = Visibility.Collapsed;
+        SettingsPanel.Visibility = Visibility.Collapsed;
+        DashboardWidgetHost.SetCustomizing(false);
+        LauncherPanel.Visibility = Visibility.Visible;
+        RefreshLauncherApps();
+    }
+
+    private void CloseLauncher_Click(object sender, RoutedEventArgs e) =>
+        LauncherPanel.Visibility = Visibility.Collapsed;
+
+    private void RefreshLauncherApps()
+    {
+        var result = _appLauncherService.GetStartMenuApps();
+        _launcherEntries = result.Entries;
+        UpdateLauncherList();
+        LauncherStatus.Text = result.Warnings.Count > 0
+            ? string.Join(Environment.NewLine, result.Warnings)
+            : $"{_launcherEntries.Count} برنامه از میان‌برهای منوی Start پیدا شد.";
+    }
+
+    private void LauncherSearch_TextChanged(object sender, TextChangedEventArgs e) =>
+        UpdateLauncherList();
+
+    private void UpdateLauncherList()
+    {
+        if (LauncherList is null)
+            return;
+
+        LauncherList.Children.Clear();
+        var query = LauncherSearchInput.Text.Trim();
+        var matches = _launcherEntries
+            .Where(entry => entry.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase))
+            .ToArray();
+
+        foreach (var entry in matches)
+        {
+            var button = new System.Windows.Controls.Button
+            {
+                Content = entry.Name,
+                Tag = entry,
+                ToolTip = entry.ShortcutPath,
+                Style = (Style)FindResource("DashboardButtonStyle"),
+                HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch,
+                Margin = new Thickness(0, 0, 0, 8),
+                Height = 42
+            };
+            button.Click += LaunchApp_Click;
+            LauncherList.Children.Add(button);
+        }
+
+        if (matches.Length == 0)
+        {
+            LauncherList.Children.Add(new TextBlock
+            {
+                Text = _launcherEntries.Count == 0
+                    ? "میان‌بری در منوی Start پیدا نشد."
+                    : "برنامه‌ای با این نام پیدا نشد.",
+                Foreground = (System.Windows.Media.Brush)FindResource("DashboardMutedTextBrush"),
+                TextWrapping = TextWrapping.Wrap
+            });
+        }
+    }
+
+    private void LaunchApp_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button { Tag: LauncherEntry entry })
+            return;
+
+        try
+        {
+            _appLauncherService.Launch(entry);
+            LauncherStatus.Text = $"درخواست اجرای «{entry.Name}» ارسال شد.";
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            LauncherStatus.Text = $"اجرای «{entry.Name}» ناموفق بود: {exception.Message}";
+        }
     }
 
     private void CloseSettings_Click(object sender, RoutedEventArgs e) =>
