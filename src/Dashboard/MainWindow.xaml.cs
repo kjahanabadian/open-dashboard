@@ -26,6 +26,9 @@ public partial class MainWindow : Window
     private readonly NotificationCenterService _notificationService = new();
     private readonly AppLauncherService _appLauncherService = new();
     private IReadOnlyList<LauncherEntry> _launcherEntries = Array.Empty<LauncherEntry>();
+    private readonly HashSet<string> _favoriteShortcutPaths = new(StringComparer.OrdinalIgnoreCase);
+    private HashSet<string> _favoritePathsBeforeEditing = new(StringComparer.OrdinalIgnoreCase);
+    private string? _favoriteAppsLoadError;
     private readonly DispatcherTimer _notificationTimer =
         new() { Interval = TimeSpan.FromSeconds(10) };
     private readonly string _widgetConfigPath =
@@ -39,6 +42,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         LoadWidgetConfig();
+        LoadFavoriteApps();
+        RefreshLauncherApps();
         _performanceTimer.Tick += (_, _) => UpdatePerformance();
         _notificationTimer.Tick += async (_, _) =>
             await RefreshNotificationsAsync();
@@ -250,7 +255,7 @@ public partial class MainWindow : Window
     {
         NotificationCenter.Visibility = Visibility.Collapsed;
         SettingsPanel.Visibility = Visibility.Collapsed;
-        LauncherPanel.Visibility = Visibility.Collapsed;
+        FavoriteAppsPanel.Visibility = Visibility.Collapsed;
         WidgetDesigner.Visibility = Visibility.Visible;
         DashboardWidgetHost.SetCustomizing(true);
     }
@@ -265,7 +270,7 @@ public partial class MainWindow : Window
     {
         WidgetDesigner.Visibility = Visibility.Collapsed;
         SettingsPanel.Visibility = Visibility.Collapsed;
-        LauncherPanel.Visibility = Visibility.Collapsed;
+        FavoriteAppsPanel.Visibility = Visibility.Collapsed;
         DashboardWidgetHost.SetCustomizing(false);
         NotificationCenter.Visibility = Visibility.Visible;
     }
@@ -563,77 +568,215 @@ public partial class MainWindow : Window
     {
         WidgetDesigner.Visibility = Visibility.Collapsed;
         NotificationCenter.Visibility = Visibility.Collapsed;
-        LauncherPanel.Visibility = Visibility.Collapsed;
+        FavoriteAppsPanel.Visibility = Visibility.Collapsed;
         DashboardWidgetHost.SetCustomizing(false);
         RefreshWidgetSettings();
         SettingsPanel.Visibility = Visibility.Visible;
         SettingsStatus.Text = _widgetConfigLoadError ?? "تغییرات را ذخیره کن تا دفعهٔ بعد هم باقی بمانند.";
     }
 
-    private void OpenLauncher_Click(object sender, RoutedEventArgs e)
-    {
-        WidgetDesigner.Visibility = Visibility.Collapsed;
-        NotificationCenter.Visibility = Visibility.Collapsed;
-        SettingsPanel.Visibility = Visibility.Collapsed;
-        DashboardWidgetHost.SetCustomizing(false);
-        LauncherPanel.Visibility = Visibility.Visible;
-        RefreshLauncherApps();
-    }
-
-    private void CloseLauncher_Click(object sender, RoutedEventArgs e) =>
-        LauncherPanel.Visibility = Visibility.Collapsed;
-
     private void RefreshLauncherApps()
     {
         var result = _appLauncherService.GetStartMenuApps();
         _launcherEntries = result.Entries;
-        UpdateLauncherList();
-        LauncherStatus.Text = result.Warnings.Count > 0
+        AppsStatus.Text = _favoriteAppsLoadError ?? (result.Warnings.Count > 0
             ? string.Join(Environment.NewLine, result.Warnings)
-            : $"{_launcherEntries.Count} برنامه از میان‌برهای منوی Start پیدا شد.";
+            : $"{_favoriteShortcutPaths.Count} برنامهٔ منتخب از {_launcherEntries.Count} میان‌بر موجود.");
+        AppsManagerStatus.Text = result.Warnings.Count > 0
+            ? string.Join(Environment.NewLine, result.Warnings)
+            : $"{_launcherEntries.Count} میان‌بر برنامه پیدا شد.";
+        UpdateFavoriteAppTiles();
+        if (FavoriteAppsPanel.Visibility == Visibility.Visible)
+            UpdateAppsManagerList();
     }
 
-    private void LauncherSearch_TextChanged(object sender, TextChangedEventArgs e) =>
-        UpdateLauncherList();
-
-    private void UpdateLauncherList()
+    private void LoadFavoriteApps()
     {
-        if (LauncherList is null)
+        try
+        {
+            foreach (var shortcutPath in _appLauncherService.LoadFavoriteApps())
+                _favoriteShortcutPaths.Add(shortcutPath);
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            _favoriteAppsLoadError = $"برنامه‌های منتخب بارگذاری نشدند: {exception.Message}";
+        }
+    }
+
+    private void AppsSearch_TextChanged(object sender, TextChangedEventArgs e) =>
+        UpdateFavoriteAppTiles();
+
+    private void AppsManagerSearch_TextChanged(object sender, TextChangedEventArgs e) =>
+        UpdateAppsManagerList();
+
+    private void UpdateFavoriteAppTiles()
+    {
+        if (FavoriteAppsList is null)
             return;
 
-        LauncherList.Children.Clear();
-        var query = LauncherSearchInput.Text.Trim();
+        FavoriteAppsList.Children.Clear();
+        var query = AppsSearchInput.Text.Trim();
+        var matches = _launcherEntries
+            .Where(entry => _favoriteShortcutPaths.Contains(entry.ShortcutPath))
+            .Where(entry => entry.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase))
+            .ToArray();
+        string? iconError = null;
+
+        foreach (var entry in matches)
+        {
+            var content = new StackPanel
+            {
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = System.Windows.VerticalAlignment.Center
+            };
+            System.Windows.Media.ImageSource? icon;
+            try
+            {
+                icon = _appLauncherService.GetIcon(entry);
+            }
+            catch (Exception exception) when (
+                exception is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.ExternalException)
+            {
+                iconError = $"خواندن آیکن «{entry.Name}» ناموفق بود: {exception.Message}";
+                icon = null;
+            }
+            if (icon is not null)
+            {
+                content.Children.Add(new System.Windows.Controls.Image
+                {
+                    Source = icon,
+                    Width = 48,
+                    Height = 48,
+                    Margin = new Thickness(0, 0, 0, 10)
+                });
+            }
+            content.Children.Add(new TextBlock
+            {
+                Text = entry.Name,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 128
+            });
+
+            var button = new System.Windows.Controls.Button
+            {
+                Content = content,
+                Tag = entry,
+                ToolTip = entry.Name,
+                Style = (Style)FindResource("DashboardButtonStyle"),
+                Width = 160,
+                Height = 130,
+                Margin = new Thickness(10)
+            };
+            button.Click += LaunchApp_Click;
+            FavoriteAppsList.Children.Add(button);
+        }
+
+        if (matches.Length == 0)
+        {
+            FavoriteAppsList.Children.Add(new TextBlock
+            {
+                Text = _favoriteShortcutPaths.Count == 0
+                    ? "هنوز برنامه‌ای انتخاب نشده؛ «انتخاب برنامه‌ها» را بزن و برنامه‌های دلخواهت را اضافه کن."
+                    : "برنامه‌ای با این نام در فهرست منتخب پیدا نشد.",
+                Foreground = (System.Windows.Media.Brush)FindResource("DashboardMutedTextBrush"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(10, 4, 10, 0)
+            });
+        }
+
+        if (iconError is not null)
+            AppsStatus.Text = iconError;
+    }
+
+    private void OpenAppsManager_Click(object sender, RoutedEventArgs e)
+    {
+        _favoritePathsBeforeEditing = new HashSet<string>(
+            _favoriteShortcutPaths,
+            StringComparer.OrdinalIgnoreCase);
+        WidgetDesigner.Visibility = Visibility.Collapsed;
+        NotificationCenter.Visibility = Visibility.Collapsed;
+        SettingsPanel.Visibility = Visibility.Collapsed;
+        DashboardWidgetHost.SetCustomizing(false);
+        UpdateAppsManagerList();
+        FavoriteAppsPanel.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateAppsManagerList()
+    {
+        if (AppsManagerList is null)
+            return;
+
+        AppsManagerList.Children.Clear();
+        var query = AppsManagerSearchInput.Text.Trim();
         var matches = _launcherEntries
             .Where(entry => entry.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase))
             .ToArray();
 
         foreach (var entry in matches)
         {
-            var button = new System.Windows.Controls.Button
+            var toggle = new System.Windows.Controls.CheckBox
             {
                 Content = entry.Name,
-                Tag = entry,
-                ToolTip = entry.ShortcutPath,
-                Style = (Style)FindResource("DashboardButtonStyle"),
-                HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch,
-                Margin = new Thickness(0, 0, 0, 8),
-                Height = 42
+                Tag = entry.ShortcutPath,
+                IsChecked = _favoriteShortcutPaths.Contains(entry.ShortcutPath),
+                Style = (Style)FindResource("DashboardCheckBoxStyle"),
+                FontSize = 15,
+                Margin = new Thickness(0, 0, 0, 14)
             };
-            button.Click += LaunchApp_Click;
-            LauncherList.Children.Add(button);
+            toggle.Checked += FavoriteAppSelection_Changed;
+            toggle.Unchecked += FavoriteAppSelection_Changed;
+            AppsManagerList.Children.Add(toggle);
         }
 
         if (matches.Length == 0)
         {
-            LauncherList.Children.Add(new TextBlock
+            AppsManagerList.Children.Add(new TextBlock
             {
-                Text = _launcherEntries.Count == 0
-                    ? "میان‌بری در منوی Start پیدا نشد."
-                    : "برنامه‌ای با این نام پیدا نشد.",
-                Foreground = (System.Windows.Media.Brush)FindResource("DashboardMutedTextBrush"),
-                TextWrapping = TextWrapping.Wrap
+                Text = "برنامه‌ای با این نام پیدا نشد.",
+                Foreground = (System.Windows.Media.Brush)FindResource("DashboardMutedTextBrush")
             });
         }
+    }
+
+    private void FavoriteAppSelection_Changed(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.CheckBox { Tag: string shortcutPath } toggle)
+            return;
+
+        if (toggle.IsChecked == true)
+            _favoriteShortcutPaths.Add(shortcutPath);
+        else
+            _favoriteShortcutPaths.Remove(shortcutPath);
+
+        UpdateFavoriteAppTiles();
+    }
+
+    private void SaveFavoriteApps_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _appLauncherService.SaveFavoriteApps(_favoriteShortcutPaths);
+            _favoritePathsBeforeEditing = new HashSet<string>(
+                _favoriteShortcutPaths,
+                StringComparer.OrdinalIgnoreCase);
+            FavoriteAppsPanel.Visibility = Visibility.Collapsed;
+            AppsStatus.Text = $"{_favoriteShortcutPaths.Count} برنامهٔ منتخب ذخیره شد.";
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            AppsManagerStatus.Text = $"ذخیرهٔ برنامه‌های منتخب ناموفق بود: {exception.Message}";
+        }
+    }
+
+    private void CancelAppsManager_Click(object sender, RoutedEventArgs e)
+    {
+        _favoriteShortcutPaths.Clear();
+        _favoriteShortcutPaths.UnionWith(_favoritePathsBeforeEditing);
+        FavoriteAppsPanel.Visibility = Visibility.Collapsed;
+        UpdateFavoriteAppTiles();
     }
 
     private void LaunchApp_Click(object sender, RoutedEventArgs e)
@@ -641,15 +784,18 @@ public partial class MainWindow : Window
         if (sender is not System.Windows.Controls.Button { Tag: LauncherEntry entry })
             return;
 
+        Hide();
         try
         {
             _appLauncherService.Launch(entry);
-            LauncherStatus.Text = $"درخواست اجرای «{entry.Name}» ارسال شد.";
         }
         catch (Exception exception) when (
             exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            LauncherStatus.Text = $"اجرای «{entry.Name}» ناموفق بود: {exception.Message}";
+            Show();
+            EnterFullscreen();
+            Activate();
+            AppsStatus.Text = $"اجرای «{entry.Name}» ناموفق بود: {exception.Message}";
         }
     }
 

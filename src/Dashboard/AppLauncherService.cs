@@ -2,6 +2,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
+using System.Drawing;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Interop;
+using System.Windows.Media.Imaging;
+using System.Text.Json;
 
 namespace Dashboard;
 
@@ -13,6 +19,11 @@ public sealed record LauncherScanResult(
 
 public sealed class AppLauncherService
 {
+    private readonly string _favoriteAppsPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "PersonalDashboard",
+        "favorite-apps.json");
+
     public LauncherScanResult GetStartMenuApps()
     {
         var roots = new[]
@@ -58,5 +69,45 @@ public sealed class AppLauncherService
             FileName = entry.ShortcutPath,
             UseShellExecute = true
         });
+    }
+
+    public ImageSource? GetIcon(LauncherEntry entry)
+    {
+        using var icon = Icon.ExtractAssociatedIcon(entry.ShortcutPath);
+        if (icon is null)
+            return null;
+
+        var image = Imaging.CreateBitmapSourceFromHIcon(
+            icon.Handle,
+            Int32Rect.Empty,
+            BitmapSizeOptions.FromWidthAndHeight(48, 48));
+        image.Freeze();
+        return image;
+    }
+
+    public IReadOnlyList<string> LoadFavoriteApps()
+    {
+        if (!File.Exists(_favoriteAppsPath))
+            return Array.Empty<string>();
+
+        var shortcutPaths = JsonSerializer.Deserialize<List<string>>(File.ReadAllText(_favoriteAppsPath));
+        return shortcutPaths is null
+            ? Array.Empty<string>()
+            : shortcutPaths
+                .Where(path => !string.IsNullOrWhiteSpace(path))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+    }
+
+    public void SaveFavoriteApps(IEnumerable<string> shortcutPaths)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_favoriteAppsPath)!);
+        File.WriteAllText(
+            _favoriteAppsPath,
+            JsonSerializer.Serialize(
+                shortcutPaths
+                    .Where(path => !string.IsNullOrWhiteSpace(path))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)));
     }
 }

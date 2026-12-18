@@ -27,8 +27,58 @@
                        Margin="0,6,0,0"/>
         </StackPanel>
 
-        <local:WidgetHost x:Name="DashboardWidgetHost"
-                          Grid.Row="1"/>
+        <TabControl x:Name="DashboardTabs"
+                    Grid.Row="1"
+                    Style="{StaticResource DashboardTabControlStyle}">
+            <TabItem x:Name="DashboardTab"
+                     Header="داشبورد"
+                     Style="{StaticResource DashboardTabItemStyle}">
+                <local:WidgetHost x:Name="DashboardWidgetHost"/>
+            </TabItem>
+            <TabItem Header="برنامه‌ها"
+                     Style="{StaticResource DashboardTabItemStyle}">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="10,0,10,16">
+                        <Button Content="انتخاب برنامه‌ها"
+                                Style="{StaticResource DashboardButtonStyle}"
+                                DockPanel.Dock="Right"
+                                Click="OpenAppsManager_Click"/>
+                        <TextBlock Text="برنامه‌های منتخب"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"/>
+                    </DockPanel>
+
+                    <TextBox x:Name="AppsSearchInput"
+                             Grid.Row="1"
+                             Style="{StaticResource DashboardTextBoxStyle}"
+                             Height="40"
+                             Margin="10,0,10,12"
+                             ToolTip="جست‌وجو در برنامه‌های منتخب"
+                             TextChanged="AppsSearch_TextChanged"/>
+
+                    <TextBlock x:Name="AppsStatus"
+                               Grid.Row="2"
+                               Text="برنامه‌های دلخواهت را انتخاب کن."
+                               Foreground="{StaticResource DashboardMutedTextBrush}"
+                               Margin="10,0,10,12"
+                               TextWrapping="Wrap"/>
+
+                    <ScrollViewer Grid.Row="3"
+                                  VerticalScrollBarVisibility="Auto">
+                        <WrapPanel x:Name="FavoriteAppsList"
+                                   Margin="0,0,0,12"/>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+        </TabControl>
         <StackPanel Orientation="Horizontal"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Top">
@@ -44,10 +94,6 @@
                     Style="{StaticResource DashboardButtonStyle}"
                     Margin="0,0,8,0"
                     Click="OpenSettings_Click"/>
-            <Button Content="برنامه‌ها"
-                    Style="{StaticResource DashboardButtonStyle}"
-                    Margin="0,0,8,0"
-                    Click="OpenLauncher_Click"/>
             <Button Content="—"
                     Style="{StaticResource WindowControlButtonStyle}"
                     Click="MinimizeButton_Click"/>
@@ -212,47 +258,69 @@
             </Grid>
         </Border>
 
-        <Border x:Name="LauncherPanel"
+        <Border x:Name="FavoriteAppsPanel"
                 Grid.RowSpan="2"
-                Style="{StaticResource SidePanelBorderStyle}">
+                Style="{StaticResource SidePanelBorderStyle}"
+                Width="480">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
                 <DockPanel Grid.Row="0" Margin="0,0,0,20">
-                    <TextBlock Text="لانچر برنامه‌ها"
+                    <TextBlock Text="انتخاب برنامه‌ها"
                                FontSize="24"
                                FontWeight="SemiBold"
                                DockPanel.Dock="Left"/>
                     <Button Content="×"
                             Style="{StaticResource WindowControlButtonStyle}"
                             DockPanel.Dock="Right"
-                            Click="CloseLauncher_Click"/>
+                            Click="CancelAppsManager_Click"/>
                 </DockPanel>
 
-                <TextBox x:Name="LauncherSearchInput"
-                         Grid.Row="1"
+                <TextBlock Grid.Row="1"
+                           Text="فقط برنامه‌های انتخاب‌شده در تب برنامه‌ها نمایش داده می‌شوند."
+                           Foreground="{StaticResource DashboardMutedTextBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,12"/>
+
+                <TextBox x:Name="AppsManagerSearchInput"
+                         Grid.Row="2"
                          Style="{StaticResource DashboardTextBoxStyle}"
                          Height="40"
                          Margin="0,0,0,12"
-                         ToolTip="جست‌وجو در میان‌برهای منوی Start"
-                         TextChanged="LauncherSearch_TextChanged"/>
+                         ToolTip="جست‌وجو در برنامه‌های نصب‌شده"
+                         TextChanged="AppsManagerSearch_TextChanged"/>
 
-                <TextBlock x:Name="LauncherStatus"
-                           Grid.Row="2"
+                <TextBlock x:Name="AppsManagerStatus"
+                           Grid.Row="3"
                            Text="در حال بارگذاری برنامه‌ها..."
                            Foreground="{StaticResource DashboardMutedTextBrush}"
                            Margin="0,0,0,12"
                            TextWrapping="Wrap"/>
 
-                <ScrollViewer Grid.Row="3"
+                <ScrollViewer Grid.Row="4"
                               VerticalScrollBarVisibility="Auto">
-                    <StackPanel x:Name="LauncherList"/>
+                    <StackPanel x:Name="AppsManagerList"/>
                 </ScrollViewer>
+
+                <StackPanel Grid.Row="5"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            Margin="0,12,0,0">
+                    <Button Content="انصراف"
+                            Style="{StaticResource DashboardButtonStyle}"
+                            Margin="0,0,8,0"
+                            Click="CancelAppsManager_Click"/>
+                    <Button Content="ذخیرهٔ انتخاب‌ها"
+                            Style="{StaticResource SaveButtonStyle}"
+                            Click="SaveFavoriteApps_Click"/>
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>
