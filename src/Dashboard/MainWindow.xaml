@@ -6,16 +6,322 @@
         xmlns:local="clr-namespace:Dashboard"
         mc:Ignorable="d"
         Title="داشبورد شخصی" Height="600" Width="960"
-        WindowStyle="None" ResizeMode="CanResize" Topmost="True"
-        Background="#10131A" Foreground="#F3F4F6">
+        WindowStyle="None" ResizeMode="NoResize" Topmost="True" WindowState="Normal"
+        ShowActivated="True"
+        Background="{StaticResource DashboardBackgroundBrush}"
+        Foreground="{StaticResource DashboardTextBrush}">
     <Grid Margin="28">
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="داشبورد شخصی" FontSize="32" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-            <TextBlock Text="پایهٔ اپ آماده است؛ ویجت‌ها در گام‌های بعدی اضافه می‌شوند.\nبرای کوچک‌کردن پنجره، آن را ببندید؛ اپ در System Tray می‌ماند."
-                       FontSize="15" Foreground="#AAB2C0" TextAlignment="Center" Margin="0,14,0,0"/>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Margin="0,0,0,18">
+            <TextBlock Text="داشبورد شخصی"
+                       FontSize="32"
+                       FontWeight="SemiBold"
+                       HorizontalAlignment="Left"/>
+            <TextBlock Text="میزبان ویجت‌ها آماده است."
+                       FontSize="15"
+                       Foreground="#AAB2C0"
+                       Margin="0,6,0,0"/>
         </StackPanel>
-        <Button Content="×" Width="38" Height="38" HorizontalAlignment="Right" VerticalAlignment="Top"
-                Background="#252B36" Foreground="White" BorderThickness="0" FontSize="18"
-                Click="HideButton_Click"/>
+
+        <TabControl x:Name="DashboardTabs"
+                    Grid.Row="1"
+                    Style="{StaticResource DashboardTabControlStyle}">
+            <TabItem x:Name="DashboardTab"
+                     Header="داشبورد"
+                     Style="{StaticResource DashboardTabItemStyle}">
+                <local:WidgetHost x:Name="DashboardWidgetHost"/>
+            </TabItem>
+            <TabItem Header="برنامه‌ها"
+                     Style="{StaticResource DashboardTabItemStyle}">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="10,0,10,16">
+                        <Button Content="انتخاب برنامه‌ها"
+                                Style="{StaticResource DashboardButtonStyle}"
+                                DockPanel.Dock="Right"
+                                Click="OpenAppsManager_Click"/>
+                        <TextBlock Text="برنامه‌های منتخب"
+                                   FontSize="20"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"/>
+                    </DockPanel>
+
+                    <TextBox x:Name="AppsSearchInput"
+                             Grid.Row="1"
+                             Style="{StaticResource DashboardTextBoxStyle}"
+                             Height="40"
+                             Margin="10,0,10,12"
+                             ToolTip="جست‌وجو در برنامه‌های منتخب"
+                             TextChanged="AppsSearch_TextChanged"/>
+
+                    <TextBlock x:Name="AppsStatus"
+                               Grid.Row="2"
+                               Text="برنامه‌های دلخواهت را انتخاب کن."
+                               Foreground="{StaticResource DashboardMutedTextBrush}"
+                               Margin="10,0,10,12"
+                               TextWrapping="Wrap"/>
+
+                    <ScrollViewer Grid.Row="3"
+                                  VerticalScrollBarVisibility="Auto">
+                        <WrapPanel x:Name="FavoriteAppsList"
+                                   Margin="0,0,0,12"/>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+        </TabControl>
+        <StackPanel Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top">
+            <Button Content="ویجت‌ها"
+                    Style="{StaticResource DashboardButtonStyle}"
+                    Margin="0,0,8,0"
+                    Click="OpenWidgetDesigner_Click"/>
+            <Button Content="اعلان‌ها"
+                    Style="{StaticResource DashboardButtonStyle}"
+                    Margin="0,0,8,0"
+                    Click="OpenNotificationCenter_Click"/>
+            <Button Content="تنظیمات"
+                    Style="{StaticResource DashboardButtonStyle}"
+                    Margin="0,0,8,0"
+                    Click="OpenSettings_Click"/>
+            <Button Content="—"
+                    Style="{StaticResource WindowControlButtonStyle}"
+                    Click="MinimizeButton_Click"/>
+            <Button Content="×"
+                    Style="{StaticResource WindowControlButtonStyle}"
+                    Margin="8,0,0,0"
+                    Click="HideButton_Click"/>
+        </StackPanel>
+
+        <Border x:Name="WidgetDesigner"
+                Grid.RowSpan="2"
+                Style="{StaticResource SidePanelBorderStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,24">
+                    <TextBlock Text="طراح ویجت‌ها"
+                               FontSize="24"
+                               FontWeight="SemiBold"
+                               DockPanel.Dock="Left"/>
+                    <Button Content="×"
+                            Style="{StaticResource WindowControlButtonStyle}"
+                            DockPanel.Dock="Right"
+                            Click="CloseWidgetDesigner_Click"/>
+                </DockPanel>
+
+                <StackPanel Grid.Row="1">
+                    <TextBlock Text="نوع ویجت"
+                               Foreground="#AAB2C0"
+                               Margin="0,0,0,8"/>
+                    <ComboBox x:Name="WidgetTypeSelector"
+                              Style="{StaticResource DashboardComboBoxStyle}"
+                              Height="38"
+                              SelectedIndex="0">
+                        <ComboBoxItem Content="CPU"/>
+                        <ComboBoxItem Content="حافظهٔ RAM"/>
+                        <ComboBoxItem Content="فضای دیسک"/>
+                        <ComboBoxItem Content="ساعت و تاریخ"/>
+                        <ComboBoxItem Content="یادداشت سریع"/>
+                    </ComboBox>
+
+                    <TextBlock Text="نام ویجت"
+                               Foreground="#AAB2C0"
+                               Margin="0,16,0,8"/>
+                    <TextBox x:Name="WidgetTitleInput"
+                             Style="{StaticResource DashboardTextBoxStyle}"
+                             Height="38"
+                             Padding="10,8"
+                             Text="ویجت جدید"/>
+
+                    <Button Content="+ ساخت ویجت"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Margin="0,16,0,0"
+                            Click="CreateWidget_Click"/>
+                </StackPanel>
+
+                <TextBlock x:Name="WidgetDesignerStatus"
+                           Grid.Row="2"
+                           Margin="0,24,0,0"
+                           TextWrapping="Wrap"
+                           Foreground="{StaticResource DashboardMutedTextBrush}"
+                           Text="حالت طراحی را فعال کن تا نام و حذف هر ویجت در خود ویجت قابل‌ویرایش باشد."/>
+
+                <Button Grid.Row="3"
+                        Content="ذخیره و تمام"
+                        Style="{StaticResource SaveButtonStyle}"
+                        Click="SaveAndCloseWidgetDesigner_Click"/>
+            </Grid>
+        </Border>
+
+        <Border x:Name="NotificationCenter"
+                Grid.RowSpan="2"
+                Style="{StaticResource SidePanelBorderStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,20">
+                    <TextBlock Text="اعلان‌ها"
+                               FontSize="24"
+                               FontWeight="SemiBold"
+                               DockPanel.Dock="Left"/>
+                    <Button Content="×"
+                            Style="{StaticResource WindowControlButtonStyle}"
+                            DockPanel.Dock="Right"
+                            Click="CloseNotificationCenter_Click"/>
+                </DockPanel>
+
+                <TextBlock x:Name="NotificationStatus"
+                           Grid.Row="1"
+                           Text="در حال دریافت اعلان‌ها..."
+                           Foreground="{StaticResource DashboardMutedTextBrush}"
+                           Margin="0,0,0,12"/>
+
+                <Button x:Name="NotificationPermissionButton"
+                        Grid.Row="2"
+                        Content="فعال‌کردن دسترسی اعلان‌ها"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Margin="0,0,0,12"
+                        Visibility="Collapsed"
+                        Click="RequestNotificationAccess_Click"/>
+
+                <ScrollViewer Grid.Row="3"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="NotificationList"/>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <Border x:Name="SettingsPanel"
+                Grid.RowSpan="2"
+                Style="{StaticResource SidePanelBorderStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,20">
+                    <TextBlock Text="تنظیمات"
+                               FontSize="24"
+                               FontWeight="SemiBold"
+                               DockPanel.Dock="Left"/>
+                    <Button Content="×"
+                            Style="{StaticResource WindowControlButtonStyle}"
+                            DockPanel.Dock="Right"
+                            Click="CloseSettings_Click"/>
+                </DockPanel>
+
+                <TextBlock Grid.Row="1"
+                           Text="نمایش ویجت‌ها"
+                           Foreground="{StaticResource DashboardMutedTextBrush}"
+                           Margin="0,0,0,12"/>
+
+                <ScrollViewer Grid.Row="2"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="WidgetSettingsList"/>
+                </ScrollViewer>
+
+                <TextBlock x:Name="SettingsStatus"
+                           Grid.Row="3"
+                           Margin="0,12,0,12"
+                           TextWrapping="Wrap"
+                           Foreground="{StaticResource DashboardMutedTextBrush}"/>
+
+                <Button Grid.Row="4"
+                        Content="ذخیرهٔ تنظیمات"
+                        Style="{StaticResource SaveButtonStyle}"
+                        Click="SaveSettings_Click"/>
+            </Grid>
+        </Border>
+
+        <Border x:Name="FavoriteAppsPanel"
+                Grid.RowSpan="2"
+                Style="{StaticResource SidePanelBorderStyle}"
+                Width="480">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,20">
+                    <TextBlock Text="انتخاب برنامه‌ها"
+                               FontSize="24"
+                               FontWeight="SemiBold"
+                               DockPanel.Dock="Left"/>
+                    <Button Content="×"
+                            Style="{StaticResource WindowControlButtonStyle}"
+                            DockPanel.Dock="Right"
+                            Click="CancelAppsManager_Click"/>
+                </DockPanel>
+
+                <TextBlock Grid.Row="1"
+                           Text="فقط برنامه‌های انتخاب‌شده در تب برنامه‌ها نمایش داده می‌شوند."
+                           Foreground="{StaticResource DashboardMutedTextBrush}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,12"/>
+
+                <TextBox x:Name="AppsManagerSearchInput"
+                         Grid.Row="2"
+                         Style="{StaticResource DashboardTextBoxStyle}"
+                         Height="40"
+                         Margin="0,0,0,12"
+                         ToolTip="جست‌وجو در برنامه‌های نصب‌شده"
+                         TextChanged="AppsManagerSearch_TextChanged"/>
+
+                <TextBlock x:Name="AppsManagerStatus"
+                           Grid.Row="3"
+                           Text="در حال بارگذاری برنامه‌ها..."
+                           Foreground="{StaticResource DashboardMutedTextBrush}"
+                           Margin="0,0,0,12"
+                           TextWrapping="Wrap"/>
+
+                <ScrollViewer Grid.Row="4"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="AppsManagerList"/>
+                </ScrollViewer>
+
+                <StackPanel Grid.Row="5"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            Margin="0,12,0,0">
+                    <Button Content="انصراف"
+                            Style="{StaticResource DashboardButtonStyle}"
+                            Margin="0,0,8,0"
+                            Click="CancelAppsManager_Click"/>
+                    <Button Content="ذخیرهٔ انتخاب‌ها"
+                            Style="{StaticResource SaveButtonStyle}"
+                            Click="SaveFavoriteApps_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

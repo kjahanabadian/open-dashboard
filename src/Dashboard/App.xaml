@@ -4,6 +4,148 @@
              xmlns:local="clr-namespace:Dashboard"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
-         
+        <SolidColorBrush x:Key="DashboardBackgroundBrush" Color="#10131A"/>
+        <SolidColorBrush x:Key="DashboardSurfaceBrush" Color="#1A202B"/>
+        <SolidColorBrush x:Key="DashboardPanelBrush" Color="#151A23"/>
+        <SolidColorBrush x:Key="DashboardBorderBrush" Color="#303849"/>
+        <SolidColorBrush x:Key="DashboardTextBrush" Color="#F3F4F6"/>
+        <SolidColorBrush x:Key="DashboardMutedTextBrush" Color="#AAB2C0"/>
+        <SolidColorBrush x:Key="DashboardAccentBrush" Color="#5B8DEF"/>
+        <SolidColorBrush x:Key="DashboardSuccessBrush" Color="#2E7D62"/>
+
+        <Style x:Key="DashboardButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Background" Value="#252B36"/>
+            <Setter Property="Foreground" Value="{StaticResource DashboardTextBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="ButtonSurface"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="10">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="Background" Value="#343D4E"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="Background" Value="#4568A8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ButtonSurface" Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="WindowControlButtonStyle"
+               TargetType="{x:Type Button}"
+               BasedOn="{StaticResource DashboardButtonStyle}">
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="FontSize" Value="18"/>
+        </Style>
+
+        <Style x:Key="PrimaryButtonStyle"
+               TargetType="{x:Type Button}"
+               BasedOn="{StaticResource DashboardButtonStyle}">
+            <Setter Property="Background" Value="{StaticResource DashboardAccentBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="42"/>
+        </Style>
+
+        <Style x:Key="SaveButtonStyle"
+               TargetType="{x:Type Button}"
+               BasedOn="{StaticResource DashboardButtonStyle}">
+            <Setter Property="Background" Value="{StaticResource DashboardSuccessBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Height" Value="42"/>
+        </Style>
+
+        <Style x:Key="WidgetCardBorderStyle" TargetType="{x:Type Border}">
+            <Setter Property="Margin" Value="10"/>
+            <Setter Property="Padding" Value="20"/>
+            <Setter Property="CornerRadius" Value="20"/>
+            <Setter Property="Background" Value="{StaticResource DashboardSurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource DashboardBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Style x:Key="SidePanelBorderStyle" TargetType="{x:Type Border}">
+            <Setter Property="Width" Value="390"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Padding" Value="24"/>
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Setter Property="Background" Value="{StaticResource DashboardPanelBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource DashboardBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1,0,0,0"/>
+        </Style>
+
+        <Style x:Key="DashboardTextBoxStyle" TargetType="{x:Type TextBox}">
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Background" Value="#252B36"/>
+            <Setter Property="Foreground" Value="{StaticResource DashboardTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource DashboardBorderBrush}"/>
+            <Setter Property="CaretBrush" Value="{StaticResource DashboardTextBrush}"/>
+        </Style>
+
+        <Style x:Key="DashboardComboBoxStyle" TargetType="{x:Type ComboBox}">
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Background" Value="#252B36"/>
+            <Setter Property="Foreground" Value="{StaticResource DashboardTextBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource DashboardBorderBrush}"/>
+        </Style>
+
+        <Style x:Key="DashboardCheckBoxStyle" TargetType="{x:Type CheckBox}">
+            <Setter Property="Foreground" Value="{StaticResource DashboardTextBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style x:Key="DashboardTabControlStyle" TargetType="{x:Type TabControl}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+
+        <Style x:Key="DashboardTabItemStyle" TargetType="{x:Type TabItem}">
+            <Setter Property="Foreground" Value="{StaticResource DashboardMutedTextBrush}"/>
+            <Setter Property="Background" Value="{StaticResource DashboardSurfaceBrush}"/>
+            <Setter Property="Padding" Value="22,10"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type TabItem}">
+                        <Border x:Name="TabSurface"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="10,10,0,0"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter ContentSource="Header"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="TabSurface" Property="Background" Value="{StaticResource DashboardAccentBrush}"/>
+                                <Setter Property="Foreground" Value="{StaticResource DashboardTextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="TabSurface" Property="Opacity" Value="0.85"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Application.Resources>
 </Application>
